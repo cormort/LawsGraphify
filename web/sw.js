@@ -1,4 +1,4 @@
-const CACHE = "laws-v8";
+const CACHE = "laws-v9";
 const DATA = "laws-data";
 const SHELL = ["./", "index.html", "codex.css", "codex.js", "manifest.webmanifest",
                "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
@@ -40,8 +40,9 @@ self.addEventListener("fetch", event => {
     if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/laws/")) return;
     event.respondWith(caches.open(CACHE).then(async cache => {
         const cached = await cache.match(event.request, { ignoreSearch: true });
-        const before = event.request.mode === "navigate" && cached?.clone();
-        const fresh = refresh(cache, url, before, event.resultingClientId)
+        const isShellCode = event.request.mode === "navigate" || /\.(?:js|css)$/.test(url.pathname);
+        const before = isShellCode && cached?.clone();
+        const fresh = refresh(cache, url, before, event.resultingClientId || event.clientId)
             .catch(() => cached || Response.error());
         if (cached) {
             event.waitUntil(fresh);
