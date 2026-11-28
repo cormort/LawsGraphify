@@ -432,12 +432,12 @@ def test_read_aloud(browser, base_url):
     assert set(page.evaluate("rates")) == {1}
 
     # Speed: steps through the rates, is remembered, and applies from the next sentence
+    button.click()
+    assert page.locator("#speech-bar").is_visible()
     page.click("#prefs-btn")
     rate = page.locator("#rate-btn")
     assert rate.is_visible()
     assert rate.inner_text() == "🔊 1×"
-    button.click()
-    assert page.locator("#speech-bar").is_visible()
     rate.click()
     assert rate.inner_text() == "🔊 1.25×"
     assert page.evaluate("JSON.parse(localStorage.getItem('speechRate'))") == 1.25
