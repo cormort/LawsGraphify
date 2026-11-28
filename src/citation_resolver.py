@@ -16,6 +16,7 @@ import yaml
 # Cache for law aliases config
 _aliases_map = None
 _base_sorted_aliases = None
+_base_alias_regex = None
 
 # Known maximum article numbers for the 4 core laws
 LAW_MAX_ARTICLES = {
@@ -84,6 +85,41 @@ SUB_REF_PAT = re.compile(
     r"(?:\s*第[一二三四五六七八九十0-9]+[項款目])*)"
 )
 
+TAIL_TEXT_PAT = re.compile(r"[A-Za-z0-9\u4e00-\u9fa5]+$")
+LIST_DELIM_PAT = re.compile(r"^[、及或與和，,\s]*$")
+FILE_EXT_AFTER_PAT = re.compile(r"^[^\s，。；：、,]*\.(?:pdf|odt|ods|docx?|xlsx?)\b", re.I)
+CLAUSE_CITE_VERB_PAT = re.compile(r"(?:依照|依據|按照|準用|適用|參照|符合|依)\s*$")
+
+
+def _rebuild_alias_cache() -> None:
+    """Rebuilds the sorted alias list and compiled alternation regex."""
+    global _base_sorted_aliases, _base_alias_regex
+    if not _aliases_map:
+        _base_sorted_aliases = []
+        _base_alias_regex = None
+        return
+    _base_sorted_aliases = sorted(_aliases_map.keys(), key=len, reverse=True)
+    _base_alias_regex = re.compile("|".join(re.escape(a) for a in _base_sorted_aliases))
+
+
+def _ensure_base_alias_cache() -> None:
+    """Ensures the base alias cache matches _aliases_map."""
+    if _aliases_map is not None and (_base_sorted_aliases is None or len(_base_sorted_aliases) != len(_aliases_map)):
+        _rebuild_alias_cache()
+
+
+def register_alias(name: str, code: str) -> None:
+    """Registers an additional law name/code mapping into the alias cache."""
+    load_aliases()
+    norm_name = normalize_text(name)
+    if norm_name:
+        _aliases_map[norm_name] = code
+    if code and code not in _aliases_map:
+        _aliases_map[code] = code
+    global _base_sorted_aliases, _base_alias_regex
+    _base_sorted_aliases = None
+    _base_alias_regex = None
+
 
 def load_aliases() -> dict[str, str]:
     """Loads and builds the alias mapping from config/law_aliases.yaml.
@@ -128,7 +164,7 @@ def load_aliases() -> dict[str, str]:
     except Exception as e:
         print(f"Warning: failed to load aliases from {config_path}: {e}", file=sys.stderr)
 
-    _base_sorted_aliases = sorted(_aliases_map.keys(), key=len, reverse=True)
+    _rebuild_alias_cache()
     return _aliases_map
 
 
@@ -261,6 +297,7 @@ def find_law_name_in_substring(
     sub_text: str,
     aliases: dict[str, str],
     sorted_aliases: list[str] | None = None,
+    alias_regex: re.Pattern | None = None,
 ) -> tuple[str | None, str | None, bool]:
     """Searches a substring for the last occurrence of a known alias or
     suspected law name.
@@ -269,6 +306,7 @@ def find_law_name_in_substring(
         sub_text: Substring before the current citation match.
         aliases: Alias mapping dictionary.
         sorted_aliases: Optional pre-sorted list of alias keys (longest first).
+        alias_regex: Optional pre-compiled alternation regex for aliases.
 
     Returns:
         Tuple of (law_code, law_name, is_suspected).
@@ -280,28 +318,37 @@ def find_law_name_in_substring(
         return None, None, False
 
     # 1. Search for known aliases (longest first to avoid subset matching issues)
-    if sorted_aliases is None:
-        if aliases is _aliases_map and _base_sorted_aliases is not None:
+    if alias_regex is None and aliases is _aliases_map:
+        _ensure_base_alias_cache()
+        alias_regex = _base_alias_regex
+        if sorted_aliases is None:
             sorted_aliases = _base_sorted_aliases
-        else:
+
+    if alias_regex is not None:
+        best_alias = None
+        for m in alias_regex.finditer(sub_text):
+            best_alias = m.group(0)
+        if best_alias is not None:
+            return aliases[best_alias], best_alias, False
+    elif aliases:
+        if sorted_aliases is None:
             sorted_aliases = sorted(aliases.keys(), key=len, reverse=True)
-    best_alias = None
-    best_idx = -1
+        best_alias = None
+        best_idx = -1
 
-    for alias in sorted_aliases:
-        # We look for the last occurrence
-        idx = sub_text.rfind(alias)
-        if idx != -1 and idx > best_idx:
-            best_idx = idx
-            best_alias = alias
+        for alias in sorted_aliases:
+            idx = sub_text.rfind(alias)
+            if idx != -1 and idx > best_idx:
+                best_idx = idx
+                best_alias = alias
 
-    if best_alias is not None:
-        return aliases[best_alias], best_alias, False
+        if best_alias is not None:
+            return aliases[best_alias], best_alias, False
 
     # 2. Unmapped law name directly before the citation ("依國家安全法第十條").
     # Take the trailing run of CJK text and keep what follows the last citing
     # verb; a name buried mid-sentence is almost always prose.
-    tail = re.search(r"[A-Za-z0-9\u4e00-\u9fa5]+$", sub_text.rstrip())
+    tail = TAIL_TEXT_PAT.search(sub_text.rstrip())
     if tail:
         name = LEADING_VERB_PAT.split(tail.group(0))[-1]
         if SUSPECTED_LAW_PAT.fullmatch(name) and name not in EXCLUDED_LAW_NAMES:
@@ -394,8 +441,11 @@ def parse_citations(
     if local_aliases:
         aliases = {**aliases, **local_aliases}
         sorted_aliases = sorted(aliases.keys(), key=len, reverse=True)
+        alias_regex = re.compile("|".join(re.escape(a) for a in sorted_aliases)) if sorted_aliases else None
     else:
+        _ensure_base_alias_cache()
         sorted_aliases = _base_sorted_aliases
+        alias_regex = _base_alias_regex
     normalized_text = normalize_text(text)
     
     # Parse current source coordinates
@@ -412,6 +462,11 @@ def parse_citations(
     matches = list(REF_REGEX.finditer(normalized_text))
     
     for i, match in enumerate(matches):
+        # Skip article/point numbers inside attachment filenames (e.g. "範例製作原則第四點附件.pdf")
+        if FILE_EXT_AFTER_PAT.match(normalized_text[match.end():]):
+            last_end = match.end()
+            continue
+
         # 1. Scope inheritance: check substring from last match end to current start
         # for law names
         sub_text = normalized_text[last_end:match.start()]
@@ -423,7 +478,7 @@ def parse_citations(
             sub_text = sub_text[boundary + 1:]
             active_law_code, active_law_name = current_law_code, None
         resolved_code, law_name, is_suspected = find_law_name_in_substring(
-            sub_text, aliases, sorted_aliases
+            sub_text, aliases, sorted_aliases, alias_regex
         )
         
         # "本法" / "本要點" / "本辦法"… after the last named law switches scope
@@ -431,6 +486,10 @@ def parse_citations(
         self_idx = max((m.start() for m in SELF_REF_PAT.finditer(sub_text)), default=-1)
         if self_idx != -1 and (law_name is None or self_idx > sub_text.rfind(law_name)):
             resolved_code, law_name = None, None
+            active_law_code, active_law_name = current_law_code, None
+
+        # New clause starting with a bare citing verb ("，於其依第七十八條") resets external scope
+        if law_name is None and ("," in sub_text or ";" in sub_text) and CLAUSE_CITE_VERB_PAT.search(sub_text):
             active_law_code, active_law_name = current_law_code, None
 
         if law_name is not None:
@@ -460,7 +519,7 @@ def parse_citations(
         if i > 0:
             in_between = normalized_text[matches[i - 1].end():match.start()].strip()
             # If the text in between is only list delimiters
-            if re.match(r"^[、及或與和，,\s]*$", in_between):
+            if LIST_DELIM_PAT.match(in_between):
                 is_list_expansion = True
 
         # Process the reference details
@@ -624,8 +683,12 @@ def parse_citations(
 
             # Real article list known: take the actual neighbours instead
             pos = None
-            if article_order and (curr_main_no, curr_sub_no) in article_order:
-                pos = article_order.index((curr_main_no, curr_sub_no))
+            if article_order:
+                try:
+                    pos = article_order.index((curr_main_no, curr_sub_no))
+                except ValueError:
+                    pos = None
+            if pos is not None:
                 offsets = [-k for k in range(1, back + 1)] + list(range(1, fwd + 1))
                 fwd_ambiguous = False
                 targets = [

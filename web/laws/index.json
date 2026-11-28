@@ -37,6 +37,112 @@
   "LGA": "LGA",
   "政府採購法": "GPA",
   "GPA": "GPA",
+  "公共債務法": "PDA",
+  "PDA": "PDA",
+  "國庫法": "NTLA",
+  "NTLA": "NTLA",
+  "國庫法施行細則": "NTLER",
+  "NTLER": "NTLER",
+  "國有財產法": "NPROP",
+  "NPROP": "NPROP",
+  "國有財產法施行細則": "NPROPER",
+  "NPROPER": "NPROPER",
+  "監察院組織法": "CYORG",
+  "CYORG": "CYORG",
+  "行政程序法": "APA",
+  "APA": "APA",
+  "公務員服務法": "CSSA",
+  "CSSA": "CSSA",
+  "公務人員任用法": "CSAA",
+  "CSAA": "CSAA",
+  "公務人員任用法施行細則": "CSAER",
+  "CSAER": "CSAER",
+  "公務員懲戒法": "CSDA",
+  "CSDA": "CSDA",
+  "中央政府機關總員額法": "CGQAA",
+  "CGQAA": "CGQAA",
+  "總員額法": "CGQAA",
+  "全民健康保險法": "NHIA",
+  "NHIA": "NHIA",
+  "衛生福利部中央健康保險署組織法": "NHIAORG",
+  "NHIAORG": "NHIAORG",
+  "國軍老舊眷村改建條例": "MQRA",
+  "MQRA": "MQRA",
+  "自來水法": "WSA",
+  "WSA": "WSA",
+  "公職人員選舉罷免法": "POERA",
+  "POERA": "POERA",
+  "農業發展條例": "ADA",
+  "ADA": "ADA",
+  "中小企業發展條例": "SMEDA",
+  "SMEDA": "SMEDA",
+  "水利法": "WLA",
+  "WLA": "WLA",
+  "產業創新條例": "SII",
+  "SII": "SII",
+  "科學園區設置管理條例": "SPEMA",
+  "SPEMA": "SPEMA",
+  "消費者保護法": "CPRA",
+  "CPRA": "CPRA",
+  "運動彩券發行條例": "SLIA",
+  "SLIA": "SLIA",
+  "勞工保險條例": "LIA",
+  "LIA": "LIA",
+  "就業保險法": "EIA",
+  "EIA": "EIA",
+  "農民健康保險條例": "FHIA",
+  "FHIA": "FHIA",
+  "勞工職業災害保險及保護法": "LOAIPA",
+  "LOAIPA": "LOAIPA",
+  "勞動部勞工保險局組織法": "BLIORG",
+  "BLIORG": "BLIORG",
+  "促進轉型正義條例": "ATJ",
+  "ATJ": "ATJ",
+  "公務人員考試法": "CSEA",
+  "CSEA": "CSEA",
+  "專門職業及技術人員考試法": "PTPEA",
+  "PTPEA": "PTPEA",
+  "國民教育法": "PEA",
+  "PEA": "PEA",
+  "大學法": "UNIVA",
+  "UNIVA": "UNIVA",
+  "專科學校法": "JCA",
+  "JCA": "JCA",
+  "新市鎮開發條例": "NTDA",
+  "NTDA": "NTDA",
+  "替代役實施條例": "SSIA",
+  "SSIA": "SSIA",
+  "森林法": "FA",
+  "FA": "FA",
+  "溫泉法": "HSA",
+  "HSA": "HSA",
+  "漁業法": "FISH",
+  "FISH": "FISH",
+  "科技產業園區設置管理條例": "TIPEMA",
+  "TIPEMA": "TIPEMA",
+  "能源管理法": "EMA",
+  "EMA": "EMA",
+  "花東地區發展條例": "HTDA",
+  "HTDA": "HTDA",
+  "證券交易法": "SEA",
+  "SEA": "SEA",
+  "貿易法": "FTA",
+  "FTA": "FTA",
+  "農業科技園區設置管理條例": "ATPEMA",
+  "ATPEMA": "ATPEMA",
+  "都市更新條例": "URA",
+  "URA": "URA",
+  "醫療法": "MCA",
+  "MCA": "MCA",
+  "金融監督管理委員會組織法": "FSCORG",
+  "FSCORG": "FSCORG",
+  "離島建設條例": "OIDA",
+  "OIDA": "OIDA",
+  "食品安全衛生管理法": "AFSS",
+  "AFSS": "AFSS",
+  "行政院所屬各機關個案計畫管制評核作業要點": "IPCEP",
+  "IPCEP": "IPCEP",
+  "管制評核作業要點": "IPCEP",
   "中央政府中程計畫預算編製辦法": "CGMBPP",
   "CGMBPP": "CGMBPP",
   "中央對直轄市及縣(市)政府補助辦法": "CACGSB",
@@ -662,7 +768,7 @@
    "count": 107,
    "published": "1999-01-25",
    "amended": "2025-12-03",
-   "hash": "205d641140bb"
+   "hash": "20064a0c2ec4"
   },
   {
    "code": "AUDAPP",
@@ -698,7 +804,7 @@
    "count": 18,
    "published": "1929-10-29",
    "amended": "2026-01-21",
-   "hash": "43d973778181"
+   "hash": "29ae576bb7ea"
   },
   {
    "code": "ACCOUNT",
@@ -750,7 +856,7 @@
    "kind": "憲法與法律",
    "count": 19,
    "published": "2019-04-10",
-   "hash": "50e3888d5599"
+   "hash": "529f74dfa67a"
   },
   {
    "code": "BUDGET",
@@ -847,7 +953,7 @@
    "count": 28,
    "published": "1984-08-13",
    "amended": "2025-12-12",
-   "hash": "5bee97649351"
+   "hash": "54bb9dde7b99"
   },
   {
    "code": "BOSS",
@@ -872,7 +978,7 @@
    "kind": "命令",
    "count": 9,
    "published": "2014-04-15",
-   "hash": "82e3dfda6515"
+   "hash": "a40b641c409a"
   },
   {
    "code": "AUDJV",
@@ -881,7 +987,7 @@
    "count": 9,
    "published": "1974-07-05",
    "amended": "2016-02-22",
-   "hash": "a0798024ba46"
+   "hash": "23612e9c3305"
   },
   {
    "code": "AUDTWN",
@@ -890,7 +996,7 @@
    "count": 8,
    "published": "1996-06-04",
    "amended": "2016-04-29",
-   "hash": "38c6cdae1867"
+   "hash": "beeb0c960424"
   },
   {
    "code": "AUDITER",
@@ -908,7 +1014,7 @@
    "count": 15,
    "published": "1971-02-17",
    "amended": "1999-07-27",
-   "hash": "dd9b8eae0868"
+   "hash": "037336d40fba"
   },
   {
    "code": "AUDMTG",
@@ -917,7 +1023,7 @@
    "count": 15,
    "published": "1939-03-04",
    "amended": "2019-11-06",
-   "hash": "56e31de22223"
+   "hash": "4cb63e9cb559"
   },
   {
    "code": "AUDINSP",
@@ -961,7 +1067,7 @@
    "count": 12,
    "published": "1972-12-27",
    "amended": "2022-09-13",
-   "hash": "aabfed5dfcc0"
+   "hash": "60a4e7c78a1f"
   },
   {
    "code": "F20C49D",
@@ -970,7 +1076,7 @@
    "count": 18,
    "published": "2000-02-10",
    "amended": "2025-03-19",
-   "hash": "117a9ead98c3"
+   "hash": "6a65f97d9fff"
   },
   {
    "code": "F707E80",
@@ -987,7 +1093,7 @@
    "count": 16,
    "published": "2008-12-26",
    "amended": "2018-03-14",
-   "hash": "063da69b7563"
+   "hash": "90f13796bcee"
   },
   {
    "code": "FC07CDC",
@@ -996,7 +1102,7 @@
    "count": 16,
    "published": "1991-09-27",
    "amended": "2022-12-13",
-   "hash": "42c2ab97bec6"
+   "hash": "b6a9877e0aae"
   },
   {
    "code": "FB683F8",
@@ -1014,7 +1120,7 @@
    "count": 11,
    "published": "1978-02-27",
    "amended": "2017-08-01",
-   "hash": "fd2763ec6732"
+   "hash": "4b8678b6a7cd"
   },
   {
    "code": "FC05DB6",
@@ -1023,7 +1129,7 @@
    "count": 16,
    "published": "2022-02-11",
    "amended": "2024-11-25",
-   "hash": "3fb9d9294c8a"
+   "hash": "84c1a5822578"
   },
   {
    "code": "F7B0EDB",
@@ -1032,7 +1138,7 @@
    "count": 12,
    "published": "2010-01-05",
    "amended": "2025-04-02",
-   "hash": "1c443cfe7e00"
+   "hash": "4cd7c4663ef4"
   },
   {
    "code": "FDC5BA5",
@@ -1050,7 +1156,7 @@
    "count": 10,
    "published": "2015-10-23",
    "amended": "2022-04-27",
-   "hash": "31b454549b94"
+   "hash": "2a1c86602eac"
   },
   {
    "code": "F7A91EB",
@@ -1112,7 +1218,7 @@
    "count": 34,
    "published": "1999-12-10",
    "amended": "2021-05-19",
-   "hash": "acb4a7c905a0"
+   "hash": "be24b05d8631"
   },
   {
    "code": "NUSFA",
@@ -1121,7 +1227,7 @@
    "count": 17,
    "published": "1999-02-03",
    "amended": "2015-02-04",
-   "hash": "2361469b488c"
+   "hash": "214fc4a3429a"
   },
   {
    "code": "FB0637C",
@@ -1165,7 +1271,7 @@
    "count": 16,
    "published": "2009-04-29",
    "amended": "2015-05-06",
-   "hash": "999d8540489f"
+   "hash": "daecfdd8fae4"
   },
   {
    "code": "FD9B3AF",
@@ -1174,7 +1280,7 @@
    "count": 18,
    "published": "1997-07-26",
    "amended": "2023-03-22",
-   "hash": "c601e0be2944"
+   "hash": "50230719a6eb"
   },
   {
    "code": "FB908BE",
@@ -1192,7 +1298,7 @@
    "count": 17,
    "published": "1997-06-24",
    "amended": "2014-06-10",
-   "hash": "cfa300c05315"
+   "hash": "308e29cc46d8"
   },
   {
    "code": "F427F75",
@@ -1210,7 +1316,7 @@
    "count": 40,
    "published": "2024-01-11",
    "amended": "2026-10-01",
-   "hash": "ca0cbaeff22b"
+   "hash": "f520efbbf712"
   },
   {
    "code": "FBF44BD",
@@ -1264,7 +1370,7 @@
    "count": 17,
    "published": "1993-11-08",
    "amended": "2023-12-12",
-   "hash": "f016eaebf9b9"
+   "hash": "868b547a9990"
   },
   {
    "code": "FD6887A",
@@ -1281,7 +1387,7 @@
    "kind": "特種基金",
    "count": 13,
    "published": "2018-11-28",
-   "hash": "63faf38110c6"
+   "hash": "83c38c8703dc"
   },
   {
    "code": "FF85C45",
@@ -1307,7 +1413,7 @@
    "count": 12,
    "published": "1993-07-16",
    "amended": "2013-05-31",
-   "hash": "31d3f2db2dc3"
+   "hash": "7ba696f12a50"
   },
   {
    "code": "FC9FC37",
@@ -1325,7 +1431,7 @@
    "count": 12,
    "published": "2005-05-12",
    "amended": "2006-10-30",
-   "hash": "fd7169594e7c"
+   "hash": "3698a1f4cad9"
   },
   {
    "code": "FE45EC5",
@@ -1379,7 +1485,7 @@
    "count": 14,
    "published": "2001-09-14",
    "amended": "2017-10-31",
-   "hash": "cb2b3f060545"
+   "hash": "58fc2307d6b6"
   },
   {
    "code": "FD1B6CD",
@@ -1414,7 +1520,7 @@
    "count": 12,
    "published": "1971-05-13",
    "amended": "2011-05-12",
-   "hash": "a31ffccf6b81"
+   "hash": "11b8329aa873"
   },
   {
    "code": "F01B160",
@@ -1450,7 +1556,7 @@
    "count": 11,
    "published": "1991-10-07",
    "amended": "2023-11-23",
-   "hash": "c6fda2d703a3"
+   "hash": "09156b1a4b32"
   },
   {
    "code": "FD15BBA",
@@ -1468,7 +1574,7 @@
    "count": 16,
    "published": "2007-10-31",
    "amended": "2024-07-16",
-   "hash": "7f6002090481"
+   "hash": "869db065d00b"
   },
   {
    "code": "FA5E1D8",
@@ -1486,7 +1592,7 @@
    "count": 12,
    "published": "1981-10-29",
    "amended": "2022-10-18",
-   "hash": "7195cb011a7e"
+   "hash": "b2d21ee1a0de"
   },
   {
    "code": "F94F090",
@@ -1495,7 +1601,7 @@
    "count": 11,
    "published": "1974-08-15",
    "amended": "2023-11-23",
-   "hash": "a8132c89c394"
+   "hash": "3ad7a02426d6"
   },
   {
    "code": "F334F96",
@@ -1540,7 +1646,7 @@
    "count": 11,
    "published": "2009-11-30",
    "amended": "2015-01-28",
-   "hash": "22884036e54e"
+   "hash": "2092e3526be6"
   },
   {
    "code": "F760681",
@@ -1549,7 +1655,7 @@
    "count": 13,
    "published": "1982-01-18",
    "amended": "2024-01-25",
-   "hash": "9e6f15d438a3"
+   "hash": "947f1ca304a0"
   },
   {
    "code": "F5FD380",
@@ -1567,7 +1673,7 @@
    "count": 16,
    "published": "2012-01-03",
    "amended": "2016-11-09",
-   "hash": "0261529cc7ba"
+   "hash": "6147305118ca"
   },
   {
    "code": "FE7B886",
@@ -1585,7 +1691,7 @@
    "count": 19,
    "published": "2005-10-21",
    "amended": "2014-06-13",
-   "hash": "4561fca5dce7"
+   "hash": "bd946753cb7c"
   },
   {
    "code": "F48E8E6",
@@ -1602,7 +1708,7 @@
    "kind": "特種基金",
    "count": 13,
    "published": "2017-06-28",
-   "hash": "703b8c56e5c0"
+   "hash": "8768634a3eb7"
   },
   {
    "code": "PFCSFA",
@@ -1647,7 +1753,7 @@
    "count": 25,
    "published": "1999-07-14",
    "amended": "2016-11-09",
-   "hash": "95d25d985b91"
+   "hash": "198f5295062a"
   },
   {
    "code": "FD7F279",
@@ -1656,7 +1762,7 @@
    "count": 13,
    "published": "2003-12-24",
    "amended": "2023-12-29",
-   "hash": "ad91e208dd11"
+   "hash": "c9fba02bfb7c"
   },
   {
    "code": "FA43C4C",
@@ -1665,7 +1771,7 @@
    "count": 14,
    "published": "2001-04-26",
    "amended": "2006-10-30",
-   "hash": "22d6396b4cb7"
+   "hash": "2598cfa9a53a"
   },
   {
    "code": "F6BE2A6",
@@ -1683,7 +1789,7 @@
    "count": 13,
    "published": "1983-01-14",
    "amended": "2012-03-03",
-   "hash": "6b30596c4a62"
+   "hash": "cd3044d3abeb"
   },
   {
    "code": "FEE28F2",
@@ -1692,7 +1798,7 @@
    "count": 12,
    "published": "1990-09-24",
    "amended": "2003-12-17",
-   "hash": "b0f375a6560d"
+   "hash": "5bc7c164800e"
   },
   {
    "code": "F950FF8",
@@ -1700,7 +1806,7 @@
    "kind": "特種基金",
    "count": 13,
    "published": "2020-10-29",
-   "hash": "15502f5403b4"
+   "hash": "18bcceb37992"
   },
   {
    "code": "F140C7F",
@@ -1718,7 +1824,7 @@
    "count": 16,
    "published": "2009-12-01",
    "amended": "2020-12-23",
-   "hash": "f3ac3fe57629"
+   "hash": "964884207566"
   },
   {
    "code": "F82C061",
@@ -1727,7 +1833,7 @@
    "count": 12,
    "published": "1991-06-28",
    "amended": "2017-06-28",
-   "hash": "a3eb111b3da2"
+   "hash": "2a807ce1aac9"
   },
   {
    "code": "FDBF048",
@@ -1745,7 +1851,7 @@
    "count": 11,
    "published": "2004-04-21",
    "amended": "2018-01-04",
-   "hash": "ff423e7fb15e"
+   "hash": "724e3829742f"
   },
   {
    "code": "FD14EAA",
@@ -1754,7 +1860,7 @@
    "count": 17,
    "published": "2001-03-16",
    "amended": "2017-10-30",
-   "hash": "5b528af7736e"
+   "hash": "fe1cfc545ff6"
   },
   {
    "code": "BPRIN",
@@ -1763,7 +1869,7 @@
    "count": 6,
    "published": "2026-05-13",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001106",
-   "hash": "322d4eea38c7"
+   "hash": "4f99bf1ab55a"
   },
   {
    "code": "CMBE",
@@ -1772,7 +1878,7 @@
    "count": 21,
    "published": "2026-05-20",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001111",
-   "hash": "c5fa2a718068"
+   "hash": "93775fa6d503"
   },
   {
    "code": "CMPB",
@@ -1840,7 +1946,7 @@
    "count": 20,
    "published": "2003-12-15",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL032661",
-   "hash": "f65e5a61006f"
+   "hash": "2343219e691b"
   },
   {
    "code": "LYRES",
@@ -2077,7 +2183,7 @@
    "count": 16,
    "published": "2026-08-13",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001118",
-   "hash": "40e29f86c8c0"
+   "hash": "12c77d4cf137"
   },
   {
    "code": "GEVSP",
@@ -2097,7 +2203,7 @@
    "published": "2001-01-04",
    "amended": "2026-11-03",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017587",
-   "hash": "a461ea171f08"
+   "hash": "cada4b08b16d"
   },
   {
    "code": "EACP",
@@ -2222,7 +2328,7 @@
    "count": 6,
    "published": "2016-12-30",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000853",
-   "hash": "082fc061ed45"
+   "hash": "080db4400f32"
   },
   {
    "code": "GICDP",
@@ -2537,7 +2643,7 @@
    "count": 13,
    "published": "2001-05-08",
    "abolished": "2017-10-23",
-   "hash": "15fef5306528"
+   "hash": "a7bc20e960f6"
   },
   {
    "code": "FBEE502",
@@ -2636,7 +2742,7 @@
    "count": 11,
    "published": "1976-01-24",
    "abolished": "2007-12-24",
-   "hash": "1653755ae432"
+   "hash": "3ed675bb9137"
   },
   {
    "code": "FB56005",
@@ -2654,7 +2760,7 @@
    "count": 10,
    "published": "1981-10-12",
    "abolished": "2005-06-22",
-   "hash": "18d29c4c0782"
+   "hash": "ea233640e8c7"
   },
   {
    "code": "FD031A4",
@@ -2663,7 +2769,7 @@
    "count": 10,
    "published": "1980-03-15",
    "abolished": "2002-09-20",
-   "hash": "f84efb0382ec"
+   "hash": "11a1929cd570"
   },
   {
    "code": "FFB4DC0",
@@ -2690,7 +2796,7 @@
    "count": 15,
    "published": "1977-10-13",
    "abolished": "2008-05-02",
-   "hash": "170887f1abc1"
+   "hash": "4747e25b399f"
   },
   {
    "code": "F130E47",
@@ -2825,7 +2931,7 @@
    "count": 15,
    "published": "1994-04-29",
    "abolished": "2016-02-05",
-   "hash": "c18f514a5ae4"
+   "hash": "2bd5cde92015"
   },
   {
    "code": "F2BD30A",
@@ -2951,7 +3057,7 @@
    "count": 13,
    "published": "2000-05-18",
    "abolished": "2007-09-10",
-   "hash": "fd0462122db8"
+   "hash": "f31b7fcb0a3f"
   },
   {
    "code": "FBFAE7A",
@@ -3395,6 +3501,6 @@
    ]
   }
  },
- "built": "2026-11-19",
+ "built": "2026-11-28",
  "moj_updated": "2026/10/16"
 }

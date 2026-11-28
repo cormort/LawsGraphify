@@ -201,8 +201,8 @@ def dgbas_index(recrawl: bool) -> dict[str, str]:
             listing = fetch(f"{DGBAS}LawCategoryContentList.aspx?CategoryID={cid}&page={page_no}")
             found = re.findall(r'LawContent\.aspx\?id=([A-Z]{2}\d+)"[^>]*>(.*?)</a>',
                                listing.decode("utf-8"), re.S)
-            new = {normalize_text(clean(name)): law_id for law_id, name in found
-                   if normalize_text(clean(name)) not in index}
+            new = {norm: law_id for law_id, name in found
+                   if (norm := normalize_text(clean(name))) not in index}
             if not new:
                 break
             index.update(new)

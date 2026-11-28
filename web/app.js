@@ -8,10 +8,16 @@ let connectedLawCodes = new Set();
 let validEdges = [];
 let outgoingMap = new Map();
 let incomingMap = new Map();
+let allOutgoingMap = new Map();
 let connectedNodeIds = new Set();
+let abolishedLawCodes = new Set();
 let reviewSourceSet = new Set();
 let reviewEdgeNodeIds = new Set();
 let reviewLawCodes = new Set();
+let reviewCountByNode = new Map();
+let inDegreeMap = new Map();
+let hubNodeIds = new Set();
+let codeToLawName = new Map();
 
 let svg = null;
 let container = null;
@@ -32,12 +38,16 @@ const activeFilters = {
     external: true,
     internal: true,
     needsReviewOnly: false,
+    hubsOnly: false,
     egoNodeId: null,
 };
 
 let selectedNode = null;
 let activeNeighborIds = new Set();
+let visibleNodeIds = new Set();
+let visibleAdj = new Map();
 let searchTimeout = null;
+let resizeTimeout = null;
 
 const LAW_COLORS = {
     "CONST": "#ef4444",
@@ -101,6 +111,15 @@ function citationText(node) {
     return node.law_name + (n ? `第${n}${u}${sub ? "之" + sub : ""}` : zh);
 }
 
+function mojSearchUrl(name) {
+    return `https://law.moj.gov.tw/Law/LawSearchResult.aspx?ty=ONEBAR&kw=${encodeURIComponent(name)}`;
+}
+
+function nodeRadius(d) {
+    const deg = inDegreeMap.get(d.id) || 0;
+    return Math.min(16, 7.5 + Math.sqrt(deg) * 2.2);
+}
+
 // Theme sync (same localStorage.theme key as index.html)
 const THEMES = [null, "light", "dark"];
 document.getElementById("graph-theme-btn")?.addEventListener("click", () => {
@@ -143,40 +162,84 @@ function preprocessData() {
     connectedLawCodes = new Set();
     outgoingMap = new Map();
     incomingMap = new Map();
+    allOutgoingMap = new Map();
     connectedNodeIds = new Set();
+    abolishedLawCodes = new Set((rawData.laws || []).filter(l => l.abolished).map(l => l.code));
     reviewSourceSet = new Set();
     reviewEdgeNodeIds = new Set();
     reviewLawCodes = new Set();
+    reviewCountByNode = new Map();
+    inDegreeMap = new Map();
+    hubNodeIds = new Set();
+    codeToLawName = new Map();
+
+    for (const [name, code] of Object.entries(rawData.aliases || {})) {
+        if (name !== code && (!codeToLawName.has(code) || name.length > codeToLawName.get(code).length)) {
+            codeToLawName.set(code, name);
+        }
+    }
 
     for (const n of rawData.nodes) {
         n.searchText = `${n.id} ${n.law_name} ${n.article_zh} ${n.text || ""}`.normalize("NFKC").replace(/台/g, "臺").toLowerCase();
         nodeById.set(n.id, n);
         lawCounts.set(n.law_code, (lawCounts.get(n.law_code) || 0) + 1);
         lawFullNames.set(n.law_code, n.law_name);
+        codeToLawName.set(n.law_code, n.law_name);
     }
 
-    validEdges = rawData.edges.filter(e => e.target && nodeById.has(e.source) && nodeById.has(e.target));
-    for (const e of validEdges) {
-        connectedNodeIds.add(e.source);
-        connectedNodeIds.add(e.target);
+    for (const e of rawData.edges) {
         const srcNode = nodeById.get(e.source);
-        const tgtNode = nodeById.get(e.target);
-        connectedLawCodes.add(srcNode.law_code);
-        connectedLawCodes.add(tgtNode.law_code);
+        if (!srcNode) continue;
+        if (!allOutgoingMap.has(e.source)) allOutgoingMap.set(e.source, []);
+        allOutgoingMap.get(e.source).push(e);
 
-        if (!outgoingMap.has(e.source)) outgoingMap.set(e.source, []);
-        outgoingMap.get(e.source).push(e);
-        if (!incomingMap.has(e.target)) incomingMap.set(e.target, []);
-        incomingMap.get(e.target).push(e);
-
-        if (e.needs_review) {
+        if (e.needs_review && !abolishedLawCodes.has(srcNode.law_code)) {
             reviewSourceSet.add(e.source);
             reviewEdgeNodeIds.add(e.source);
-            reviewEdgeNodeIds.add(e.target);
             reviewLawCodes.add(srcNode.law_code);
-            reviewLawCodes.add(tgtNode.law_code);
+            reviewCountByNode.set(e.source, (reviewCountByNode.get(e.source) || 0) + 1);
+            if (e.target && nodeById.has(e.target)) {
+                reviewEdgeNodeIds.add(e.target);
+                reviewLawCodes.add(nodeById.get(e.target).law_code);
+            }
         }
     }
+
+    validEdges = [];
+    for (const e of rawData.edges) {
+        if (!e.target) continue;
+        const srcNode = nodeById.get(e.source);
+        const tgtNode = nodeById.get(e.target);
+        if (!srcNode || !tgtNode) continue;
+        const edge = { ...e, is_external: srcNode.law_code !== tgtNode.law_code };
+        validEdges.push(edge);
+
+        connectedNodeIds.add(edge.source);
+        connectedNodeIds.add(edge.target);
+        if (!abolishedLawCodes.has(srcNode.law_code) && !abolishedLawCodes.has(tgtNode.law_code)) {
+            connectedLawCodes.add(srcNode.law_code);
+            connectedLawCodes.add(tgtNode.law_code);
+        }
+
+        if (!outgoingMap.has(edge.source)) outgoingMap.set(edge.source, []);
+        outgoingMap.get(edge.source).push(edge);
+        if (!incomingMap.has(edge.target)) incomingMap.set(edge.target, []);
+        incomingMap.get(edge.target).push(edge);
+    }
+
+    const uniqueCiters = new Map();
+    for (const e of validEdges) {
+        if (abolishedLawCodes.has(nodeById.get(e.source).law_code)) continue;
+        if (!uniqueCiters.has(e.target)) uniqueCiters.set(e.target, new Set());
+        uniqueCiters.get(e.target).add(e.source);
+    }
+    for (const [tid, citers] of uniqueCiters) {
+        inDegreeMap.set(tid, citers.size);
+        if (citers.size >= 3) hubNodeIds.add(tid);
+    }
+
+    const reviewToggleRow = document.getElementById("toggle-needs-review")?.closest(".switch-container");
+    if (reviewToggleRow) reviewToggleRow.hidden = reviewEdgeNodeIds.size === 0;
 
     const summaryEl = document.getElementById("graph-dataset-summary");
     if (summaryEl) {
@@ -215,10 +278,11 @@ function initD3Stage() {
     svg.call(zoomBehavior);
 
     const defs = svg.append("defs");
-    for (const [id, size, refX] of [["arrow-external", 6, 19], ["arrow-internal", 5, 19], ["arrow-highlighted", 7, 21]]) {
+    for (const [id, size, refX] of [["arrow-external", 8, 22], ["arrow-internal", 7, 24], ["arrow-highlighted", 9, 21]]) {
         defs.append("marker")
             .attr("id", id)
             .attr("viewBox", "0 -5 10 10")
+            .attr("markerUnits", "userSpaceOnUse")
             .attr("refX", refX)
             .attr("refY", 0)
             .attr("markerWidth", size)
@@ -235,11 +299,22 @@ function initD3Stage() {
     svg.on("click", (event) => {
         if (event.target.tagName === "svg") deselectAllNodes();
     });
+
+    window.addEventListener("resize", () => {
+        clearTimeout(resizeTimeout);
+        resizeTimeout = setTimeout(() => {
+            if (!svg) return;
+            const w = containerEl.clientWidth || 800;
+            const h = containerEl.clientHeight || 600;
+            svg.attr("viewBox", [0, 0, w, h]);
+        }, 120);
+    });
 }
 
 function setPreset(presetName, rebuild = true) {
     activeFilters.preset = presetName;
     activeFilters.egoNodeId = null;
+    activeFilters.hubsOnly = false;
     document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === presetName));
 
     const labelEl = document.getElementById("active-scope-label");
@@ -258,6 +333,12 @@ function setPreset(presetName, rebuild = true) {
         activeFilters.connectedOnly = true;
         activeFilters.needsReviewOnly = false;
         if (labelEl) labelEl.textContent = "範圍：全部有引用條文";
+    } else if (presetName === "hubs") {
+        activeFilters.laws = new Set(connectedLawCodes);
+        activeFilters.connectedOnly = true;
+        activeFilters.needsReviewOnly = false;
+        activeFilters.hubsOnly = true;
+        if (labelEl) labelEl.textContent = "範圍：高引用樞紐（被引用 ≥ 3）";
     } else if (presetName === "review") {
         activeFilters.laws = new Set(reviewLawCodes);
         activeFilters.connectedOnly = true;
@@ -303,6 +384,7 @@ function applyRouteFromHash(initial = false) {
         activeFilters.external = true;
         activeFilters.internal = true;
         activeFilters.needsReviewOnly = false;
+        activeFilters.hubsOnly = false;
         activeFilters.search = "";
         activeFilters.egoNodeId = null;
         document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
@@ -325,6 +407,7 @@ function applyRouteFromHash(initial = false) {
         activeFilters.external = true;
         activeFilters.internal = true;
         activeFilters.needsReviewOnly = false;
+        activeFilters.hubsOnly = false;
         activeFilters.search = "";
         activeFilters.egoNodeId = null;
         document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
@@ -376,6 +459,7 @@ function setupUIEventListeners() {
         activeFilters.preset = "custom";
         activeFilters.laws = new Set(lawCounts.keys());
         activeFilters.connectedOnly = false;
+        activeFilters.hubsOnly = false;
         document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
         syncFilterControlsUI();
         rebuildGraph();
@@ -383,6 +467,7 @@ function setupUIEventListeners() {
     document.getElementById("laws-none").addEventListener("click", () => {
         activeFilters.preset = "custom";
         activeFilters.laws = new Set();
+        activeFilters.hubsOnly = false;
         document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
         syncFilterControlsUI();
         rebuildGraph();
@@ -463,6 +548,10 @@ function setupUIEventListeners() {
     document.getElementById("open-mobile-sidebar")?.addEventListener("click", () => toggleMobile(true));
     closeBtn?.addEventListener("click", () => toggleMobile(false));
     backdrop?.addEventListener("click", () => toggleMobile(false));
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && selectedNode) deselectAllNodes();
+    });
 }
 
 function populateLawFilters() {
@@ -476,17 +565,19 @@ function populateLawFilters() {
 
     for (const code of sortedCodes) {
         const fullName = lawFullNames.get(code) || code;
+        const displayName = abolishedLawCodes.has(code) ? `${fullName}（廢止）` : fullName;
         const item = document.createElement("label");
         item.className = "checkbox-item";
-        item.dataset.search = `${code} ${fullName}`.toLowerCase();
+        item.dataset.search = `${code} ${fullName}`.normalize("NFKC").replace(/台/g, "臺").toLowerCase();
         item.innerHTML = `
             <input type="checkbox" data-code="${escapeHtml(code)}">
             <span class="law-color-dot" style="background-color: ${escapeHtml(getLawColor(code))}"></span>
-            <span class="chk-name" title="${escapeHtml(fullName)}">${escapeHtml(fullName)}</span>
+            <span class="chk-name" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</span>
             <span style="color: var(--text-muted); font-size: 10px; margin-left: auto;">${lawCounts.get(code)}</span>
         `;
         item.querySelector("input").addEventListener("change", (e) => {
             activeFilters.preset = "custom";
+            activeFilters.hubsOnly = false;
             document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
             document.getElementById("active-scope-label").textContent = "範圍：自訂篩選";
             if (e.target.checked) activeFilters.laws.add(code);
@@ -525,7 +616,8 @@ function updateKPIs(visibleNodes, visibleEdges) {
     document.getElementById("kpi-nodes").innerText = visibleNodes.length;
     document.getElementById("kpi-edges").innerText = visibleEdges.length;
     document.getElementById("kpi-laws").innerText = new Set(visibleNodes.map(n => n.law_code)).size;
-    document.getElementById("kpi-review").innerText = visibleEdges.filter(e => e.needs_review).length;
+    const extEl = document.getElementById("kpi-external");
+    if (extEl) extEl.innerText = visibleEdges.filter(e => e.is_external).length;
 }
 
 function computeSubgraph() {
@@ -551,6 +643,7 @@ function computeSubgraph() {
             if (activeFilters.connectedOnly && !connectedNodeIds.has(node.id)) continue;
             if (activeFilters.search && !node.searchText.includes(activeFilters.search)) continue;
             if (activeFilters.needsReviewOnly && !reviewEdgeNodeIds.has(node.id)) continue;
+            if (activeFilters.hubsOnly && !hubNodeIds.has(node.id)) continue;
             candidateIds.add(node.id);
         }
     }
@@ -570,7 +663,7 @@ function computeSubgraph() {
     // If connectedOnly is active without a text search, hide nodes left isolated by edge attribute filters
     const finalNodes = rawData.nodes.filter(n => {
         if (!candidateIds.has(n.id)) return false;
-        if (activeFilters.connectedOnly && !activeFilters.search && !activeFilters.egoNodeId && selectedNode?.id !== n.id) {
+        if (activeFilters.connectedOnly && !activeFilters.needsReviewOnly && !activeFilters.hubsOnly && !activeFilters.search && !activeFilters.egoNodeId && selectedNode?.id !== n.id) {
             return linkedNodeIds.has(n.id);
         }
         return true;
@@ -598,6 +691,28 @@ function rebuildGraph(focusTarget = null) {
     const containerEl = document.getElementById("svg-container");
     const width = containerEl.clientWidth || 800;
     const height = containerEl.clientHeight || 600;
+    svg.attr("viewBox", [0, 0, width, height]);
+
+    const endpointId = x => (x && typeof x === "object" ? x.id : x);
+    visibleNodeIds = new Set(visibleNodes.map(n => n.id));
+    visibleAdj = new Map();
+    const pairGroups = new Map();
+    for (const e of visibleEdges) {
+        const s = endpointId(e.source), t = endpointId(e.target);
+        if (!visibleAdj.has(s)) visibleAdj.set(s, new Set());
+        if (!visibleAdj.has(t)) visibleAdj.set(t, new Set());
+        visibleAdj.get(s).add(t);
+        visibleAdj.get(t).add(s);
+        const key = `${s}->${t}`;
+        if (!pairGroups.has(key)) pairGroups.set(key, []);
+        pairGroups.get(key).push(e);
+    }
+    for (const group of pairGroups.values()) {
+        group.forEach((e, idx) => {
+            e.curveIndex = idx;
+            e.curveCount = group.length;
+        });
+    }
 
     // Seed any unpositioned nodes gently near center
     for (const n of visibleNodes) {
@@ -613,7 +728,7 @@ function rebuildGraph(focusTarget = null) {
 
     linkSelection = linksG
         .selectAll("path")
-        .data(visibleEdges, d => `${d.source}-${d.target}-${d.kind}`)
+        .data(visibleEdges, d => `${endpointId(d.source)}-${endpointId(d.target)}-${d.kind}-${d.sub_ref || ""}`)
         .join("path")
         .attr("class", d => `edge-path ${d.is_external ? "external" : "internal"} ${d.kind === "relative" ? "relative" : ""}`)
         .attr("marker-end", d => d.is_external ? "url(#arrow-external)" : "url(#arrow-internal)");
@@ -621,15 +736,17 @@ function rebuildGraph(focusTarget = null) {
     simulation = d3.forceSimulation(visibleNodes)
         .force("link", d3.forceLink(visibleEdges).id(d => d.id).distance(105).strength(0.55))
         .force("charge", d3.forceManyBody().strength(-160))
+        .force("x", d3.forceX(width / 2).strength(0.065))
+        .force("y", d3.forceY(height / 2).strength(0.065))
         .force("center", d3.forceCenter(width / 2, height / 2))
-        .force("collision", d3.forceCollide().radius(24));
+        .force("collision", d3.forceCollide().radius(d => nodeRadius(d) + 16));
 
     nodeSelection = nodesG
         .selectAll("circle")
         .data(visibleNodes, d => d.id)
         .join("circle")
         .attr("class", d => `node-circle ${reviewSourceSet.has(d.id) ? "review-needed" : ""}`)
-        .attr("r", 8.5)
+        .attr("r", d => nodeRadius(d))
         .attr("fill", d => getLawColor(d.law_code))
         .call(drag(simulation));
 
@@ -638,7 +755,7 @@ function rebuildGraph(focusTarget = null) {
         .data(visibleNodes, d => d.id)
         .join("text")
         .attr("class", "node-label")
-        .attr("dy", -13)
+        .attr("dy", d => -(nodeRadius(d) + 5))
         .text(d => shortNodeLabel(d));
 
     nodeSelection
@@ -649,10 +766,22 @@ function rebuildGraph(focusTarget = null) {
 
     const renderTick = () => {
         linkSelection.attr("d", d => {
+            if (d.source.id === d.target.id) {
+                const x = d.source.x, y = d.source.y;
+                const nr = nodeRadius(d.source);
+                const off = nr * 0.7;
+                const r = 14 + nr * 0.4 + (d.curveIndex || 0) * 6;
+                return `M${x + off},${y - off}A${r},${r} 0 1,1 ${x - off},${y - off}`;
+            }
             const dx = d.target.x - d.source.x;
             const dy = d.target.y - d.source.y;
-            const dr = Math.sqrt(dx * dx + dy * dy) * 1.35 || 1;
-            return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${d.target.x},${d.target.y}`;
+            const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+            const rTgt = nodeRadius(d.target);
+            const pad = Math.max(0, rTgt - 8.5);
+            const tx = dist > rTgt + 4 ? d.target.x - (dx / dist) * pad : d.target.x;
+            const ty = dist > rTgt + 4 ? d.target.y - (dy / dist) * pad : d.target.y;
+            const dr = d.curveCount > 1 ? dist * (1.35 / (1 + d.curveIndex * 0.55)) : dist * 1.35;
+            return `M${d.source.x},${d.source.y}A${dr},${dr} 0 0,1 ${tx},${ty}`;
         });
         nodeSelection.attr("cx", d => d.x).attr("cy", d => d.y);
         labelSelection.attr("x", d => d.x).attr("y", d => d.y);
@@ -670,7 +799,12 @@ function rebuildGraph(focusTarget = null) {
     } else if (selectedNode && visibleNodes.some(n => n.id === selectedNode.id)) {
         selectNode(selectedNode, false);
     } else {
-        if (selectedNode) deselectAllNodes();
+        if (selectedNode) {
+            selectedNode = null;
+            activeFilters.egoNodeId = null;
+            resetHighlights();
+            document.getElementById("inspector-panel").classList.add("collapsed");
+        }
         resetZoomFit(visibleNodes);
     }
 
@@ -724,11 +858,7 @@ function handleMouseOverNode(event, d) {
 
     if (selectedNode) return;
 
-    const neighbors = new Set([d.id]);
-    linkSelection.each(link => {
-        if (link.source.id === d.id) neighbors.add(link.target.id);
-        else if (link.target.id === d.id) neighbors.add(link.source.id);
-    });
+    const neighbors = new Set([d.id, ...(visibleAdj.get(d.id) || [])]);
 
     nodeSelection.classed("dimmed", n => !neighbors.has(n.id));
     labelSelection.classed("dimmed", n => !neighbors.has(n.id));
@@ -819,10 +949,10 @@ function selectNode(node, shouldZoom = true) {
     egoBtn.setAttribute("aria-pressed", String(isEgo));
     egoBtn.textContent = isEgo ? "顯示原範圍" : "只看此條鄰居";
 
-    const outEdges = outgoingMap.get(node.id) || [];
+    const outEdges = allOutgoingMap.get(node.id) || [];
     const inEdges = incomingMap.get(node.id) || [];
-    populateCitationsList("insp-outgoing-list", outEdges, "target");
-    populateCitationsList("insp-incoming-list", inEdges, "source");
+    populateCitationsList("insp-outgoing-list", outEdges, "target", node);
+    populateCitationsList("insp-incoming-list", inEdges, "source", node);
     document.getElementById("insp-out-count").innerText = outEdges.length;
     document.getElementById("insp-in-count").innerText = inEdges.length;
 
@@ -830,7 +960,7 @@ function selectNode(node, shouldZoom = true) {
     if (shouldZoom) zoomToNode(node);
 }
 
-function populateCitationsList(elementId, edges, directionKey) {
+function populateCitationsList(elementId, edges, directionKey, sourceNode = null) {
     const listEl = document.getElementById(elementId);
     listEl.innerHTML = "";
     if (!edges.length) {
@@ -839,17 +969,57 @@ function populateCitationsList(elementId, edges, directionKey) {
     }
 
     for (const edge of edges) {
-        const targetNode = nodeById.get(edge[directionKey]);
-        if (!targetNode) continue;
-        const item = document.createElement("li");
-        item.className = "citation-item";
-        const badgeClass = edge.is_external ? "external" : "internal";
-        const badgeLabel = edge.is_external ? "跨法規" : "本法";
-        let metaHtml = `<span class="cit-badge ${badgeClass}">${badgeLabel}</span>`;
-        if (edge.kind === "relative") metaHtml += `<span class="cit-badge relative">相對引用</span>`;
+        const targetNode = edge[directionKey] ? nodeById.get(edge[directionKey]) : null;
         const subRefHtml = edge.sub_ref ? `<div class="citation-subref">細部：${escapeHtml(edge.sub_ref)}</div>` : "";
         const reviewHtml = edge.needs_review
             ? `<div class="citation-review-flag"><span>⚠️</span><span>信心度 ${Math.round(edge.confidence * 100)}% 需複核</span></div>` : "";
+
+        if (!targetNode) {
+            const item = document.createElement("li");
+            item.className = "citation-item unresolved";
+            let title = "未收錄外部法規";
+            let extUrl = null;
+            if (edge.target) {
+                const m = edge.target.match(/^([A-Z0-9]+)-(\d{4})(?:-(\d{3}))?$/);
+                if (m) {
+                    const lName = codeToLawName.get(m[1]) || m[1];
+                    const artLabel = `第 ${+m[2]}${m[3] ? "-" + +m[3] : ""} 條`;
+                    title = `${lName} ${artLabel}`;
+                    extUrl = mojSearchUrl(lName);
+                } else {
+                    title = `${edge.target}（未收錄全文）`;
+                }
+            } else if (sourceNode && edge.spans?.length) {
+                const [a, b] = edge.spans[0];
+                const snippet = (sourceNode.text || "").slice(a, b);
+                if (snippet) title = snippet;
+            }
+            let metaHtml = `<span class="cit-badge unresolved">${extUrl ? "未收錄 ↗" : "未收錄"}</span>`;
+            if (edge.kind === "relative") metaHtml += `<span class="cit-badge relative">相對引用</span>`;
+            const inner = `
+                <div class="citation-header">
+                    <span class="citation-target-id">${escapeHtml(title)}</span>
+                    <div class="citation-meta">${metaHtml}</div>
+                </div>
+                ${subRefHtml}
+                ${reviewHtml}
+            `;
+            item.innerHTML = extUrl
+                ? `<a class="citation-ext-link" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener" title="前往全國法規資料庫查詢原文">${inner}</a>`
+                : inner;
+            listEl.appendChild(item);
+            continue;
+        }
+
+        const item = document.createElement("li");
+        item.className = "citation-item";
+        const srcNode = directionKey === "target" ? sourceNode : targetNode;
+        const tgtNode = directionKey === "target" ? targetNode : sourceNode;
+        const isExt = srcNode && tgtNode ? srcNode.law_code !== tgtNode.law_code : edge.is_external;
+        const badgeClass = isExt ? "external" : "internal";
+        const badgeLabel = isExt ? "跨法規" : "本法";
+        let metaHtml = `<span class="cit-badge ${badgeClass}">${badgeLabel}</span>`;
+        if (edge.kind === "relative") metaHtml += `<span class="cit-badge relative">相對引用</span>`;
 
         item.innerHTML = `
             <div class="citation-header">
@@ -861,8 +1031,14 @@ function populateCitationsList(elementId, edges, directionKey) {
         `;
 
         item.addEventListener("click", () => {
-            if (!activeFilters.laws.has(targetNode.law_code) || (activeFilters.egoNodeId && activeFilters.egoNodeId !== targetNode.id)) {
+            if (!visibleNodeIds.has(targetNode.id)) {
                 activeFilters.laws.add(targetNode.law_code);
+                activeFilters.search = "";
+                const searchInput = document.getElementById("search-input");
+                const clearSearchBtn = document.getElementById("clear-search");
+                if (searchInput) searchInput.value = "";
+                if (clearSearchBtn) clearSearchBtn.style.display = "none";
+                activeFilters.needsReviewOnly = false;
                 activeFilters.egoNodeId = null;
                 syncFilterControlsUI();
                 rebuildGraph(targetNode);

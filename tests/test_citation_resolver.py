@@ -353,3 +353,33 @@ def test_citation_span():
     text = "依預算法第六十二條第二項及前條規定"
     spans = [text[a:b] for a, b in (e["span"] for e in parse_citations(text, "BUDGET", 10))]
     assert spans == ["第六十二條第二項", "前條"]
+
+
+def test_register_alias_updates_base_cache():
+    """register_alias() makes newly registered laws resolve without local_aliases."""
+    from src.citation_resolver import register_alias
+
+    register_alias("測試特種基金收支保管及運用辦法", "FTEST99")
+    edges = parse_citations("依測試特種基金收支保管及運用辦法第五條辦理", "BUDGET", 1)
+    assert len(edges) == 1
+    assert edges[0]["target"] == "FTEST99-0005"
+    assert edges[0]["needs_review"] is False
+
+
+def test_attachment_filename_ignored():
+    """Article/point numbers inside attachment filenames (.pdf/.odt/...) are not citations."""
+    text = "圖表附件：範例製作原則第四點附件.pdf 範例製作原則第四點作業流程圖.pdf"
+    assert parse_citations(text, "GICCEP", 4) == []
+
+
+def test_clause_bare_citing_verb_resets_scope():
+    """A new clause with a bare citing verb resets external scope back to current law."""
+    text = "依第七十八條第一項或公職人員選舉罷免法第一百十七條第一項規定停職期間，於其依第七十八條第二項規定復職後"
+    edges = parse_citations(text, "LGA", 61)
+    assert edges[0]["target"] == "LGA-0078"
+    assert edges[1]["target"] == "POERA-0117"
+    assert edges[2]["target"] == "LGA-0078"
+    assert edges[2]["needs_review"] is False
+    # Same-law "依同法..." still inherits the external law
+    edges2 = parse_citations("依某外部條例第五十九條，及依同法第三十六條規定", "F5DEE95", 3)
+    assert edges2[1]["target"] is None and edges2[1]["needs_review"] is True

@@ -42352,7 +42352,7 @@
     },
     {
       "source": "BPRIN-0002",
-      "target": "FDA-0012",
+      "target": "PDA-0012",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
@@ -42367,12 +42367,12 @@
     },
     {
       "source": "BPRIN-0004",
-      "target": null,
+      "target": "CGQAA-0008",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           1060,
@@ -42457,17 +42457,28 @@
     },
     {
       "source": "CMBE-0005",
-      "target": null,
+      "target": "CPRA-0006",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           1815,
           1818
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "CMBE-0005",
+      "target": "CPRA-0060",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           1819,
           1823
@@ -43966,12 +43977,12 @@
     },
     {
       "source": "F20C49D-0001",
-      "target": null,
+      "target": "PDA-0011",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           31,
@@ -44071,12 +44082,12 @@
     },
     {
       "source": "UBFRP-0002",
-      "target": null,
+      "target": "NTLA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           29,
@@ -44086,12 +44097,12 @@
     },
     {
       "source": "UBFRP-0002",
-      "target": null,
+      "target": "NTLA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一款",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           57,
@@ -44101,12 +44112,12 @@
     },
     {
       "source": "UBFRP-0002",
-      "target": null,
+      "target": "NTLA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三款",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           167,
@@ -44116,12 +44127,12 @@
     },
     {
       "source": "UBFRP-0002",
-      "target": null,
+      "target": "NTLER-0022",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           287,
@@ -44131,17 +44142,28 @@
     },
     {
       "source": "UBFRP-0006",
-      "target": null,
+      "target": "NTLA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           10,
           13
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "UBFRP-0006",
+      "target": "NTLA-0006",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           14,
           17
@@ -44796,12 +44818,12 @@
     },
     {
       "source": "FB1F205-0001",
-      "target": null,
+      "target": "URA-0018",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           20,
@@ -44856,12 +44878,12 @@
     },
     {
       "source": "FC07CDC-0001",
-      "target": null,
+      "target": "SMEDA-0009",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           23,
@@ -44901,12 +44923,12 @@
     },
     {
       "source": "FC07CDC-0006",
-      "target": null,
+      "target": "SMEDA-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           156,
@@ -46544,12 +46566,12 @@
     },
     {
       "source": "BOAR-0008",
-      "target": null,
+      "target": "CSAER-0021",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           62,
@@ -46994,12 +47016,12 @@
     },
     {
       "source": "FE72DE0-0004",
-      "target": null,
+      "target": "MQRA-0028",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           103,
@@ -47024,12 +47046,12 @@
     },
     {
       "source": "FC05DB6-0001",
-      "target": null,
+      "target": "ATJ-0007",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           33,
@@ -47159,21 +47181,43 @@
     },
     {
       "source": "F1F2AFA-0005",
-      "target": null,
+      "target": "NHIA-0027",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           193,
           198
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "F1F2AFA-0005",
+      "target": "NHIA-0043",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           219,
           224
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "F1F2AFA-0005",
+      "target": "NHIA-0047",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           225,
           230
@@ -47212,12 +47256,12 @@
     },
     {
       "source": "F1F2AFA-0005",
-      "target": null,
+      "target": "AFSS-0043",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           980,
@@ -47272,17 +47316,28 @@
     },
     {
       "source": "F7B0EDB-0001",
-      "target": null,
+      "target": "NHIA-0096",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           23,
           28
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "F7B0EDB-0001",
+      "target": "NHIAORG-0008",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           44,
           47
@@ -47321,12 +47376,12 @@
     },
     {
       "source": "F7B0EDB-0003",
-      "target": null,
+      "target": "NHIA-0003",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           119,
@@ -47355,12 +47410,12 @@
     },
     {
       "source": "F7B0EDB-0007",
-      "target": null,
+      "target": "NHIA-0077",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           26,
@@ -47464,11 +47519,11 @@
     },
     {
       "source": "PDCR-0001",
-      "target": "PDCR-0005",
+      "target": "PDA-0005",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第十二項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -47479,11 +47534,11 @@
     },
     {
       "source": "PDCR-0005",
-      "target": "PDCR-0005",
+      "target": "PDA-0005",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -47588,12 +47643,12 @@
     },
     {
       "source": "F5DEE95-0001",
-      "target": null,
+      "target": "BLIORG-0007",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           56,
@@ -47633,47 +47688,91 @@
     },
     {
       "source": "F5DEE95-0003",
-      "target": null,
+      "target": "LIA-0066",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           25,
           30
-        ],
-        [
-          96,
-          101
-        ],
-        [
-          186,
-          191
-        ],
-        [
-          324,
-          329
-        ],
-        [
-          426,
-          432
         ]
       ]
     },
     {
       "source": "F5DEE95-0003",
-      "target": null,
+      "target": "EIA-0033",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
+        [
+          96,
+          101
+        ]
+      ]
+    },
+    {
+      "source": "F5DEE95-0003",
+      "target": "FHIA-0041",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
+        [
+          186,
+          191
+        ]
+      ]
+    },
+    {
+      "source": "F5DEE95-0003",
+      "target": "LOAIPA-0059",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
+        [
+          324,
+          329
+        ]
+      ]
+    },
+    {
+      "source": "F5DEE95-0003",
+      "target": "LOAIPA-0036",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.95,
+      "needs_review": false,
       "spans": [
         [
           400,
           408
+        ]
+      ]
+    },
+    {
+      "source": "F5DEE95-0003",
+      "target": "LOAIPA-0101",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.95,
+      "needs_review": false,
+      "spans": [
+        [
+          426,
+          432
         ]
       ]
     },
@@ -47889,17 +47988,28 @@
     },
     {
       "source": "UBPE-0008",
-      "target": null,
+      "target": "CPRA-0006",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           592,
           595
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "UBPE-0008",
+      "target": "CPRA-0060",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           596,
           600
@@ -48167,12 +48277,12 @@
     },
     {
       "source": "MOPE-0041",
-      "target": null,
+      "target": "IPCEP-0025",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           153,
@@ -50264,12 +50374,12 @@
     },
     {
       "source": "NUSFR-0019",
-      "target": null,
+      "target": "APA-0032",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           16,
@@ -50414,12 +50524,12 @@
     },
     {
       "source": "NUSFA-0014",
-      "target": null,
+      "target": "NPROPER-0029",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           23,
@@ -50429,12 +50539,12 @@
     },
     {
       "source": "NUSFA-0014",
-      "target": null,
+      "target": "NPROP-0037",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           69,
@@ -50534,12 +50644,12 @@
     },
     {
       "source": "F24D4DA-0009",
-      "target": null,
+      "target": "NTLA-0009",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           12,
@@ -50609,12 +50719,12 @@
     },
     {
       "source": "F048B83-0006",
-      "target": null,
+      "target": "NTLA-0009",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           12,
@@ -50654,12 +50764,12 @@
     },
     {
       "source": "FD031A4-0006",
-      "target": null,
+      "target": "NTLA-0009",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           20,
@@ -50819,17 +50929,28 @@
     },
     {
       "source": "NSHSFA-0009",
-      "target": null,
+      "target": "NPROP-0037",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           36,
           41
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "NSHSFA-0009",
+      "target": "NPROP-0028",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           89,
           94
@@ -50838,12 +50959,12 @@
     },
     {
       "source": "NSHSFA-0009",
-      "target": null,
+      "target": "NPROP-0060",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.9,
+      "needs_review": false,
       "spans": [
         [
           95,
@@ -50883,12 +51004,12 @@
     },
     {
       "source": "F7875AF-0004",
-      "target": null,
+      "target": "MQRA-0028",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           38,
@@ -50958,12 +51079,12 @@
     },
     {
       "source": "FD9B3AF-0004",
-      "target": null,
+      "target": "MQRA-0010",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           132,
@@ -51063,12 +51184,12 @@
     },
     {
       "source": "F2D7DFC-0001",
-      "target": null,
+      "target": "MQRA-0008",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           25,
@@ -51108,12 +51229,12 @@
     },
     {
       "source": "F2D7DFC-0005",
-      "target": null,
+      "target": "MQRA-0020",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           137,
@@ -51457,17 +51578,28 @@
     },
     {
       "source": "NDMUF-0025",
-      "target": null,
+      "target": "APA-0032",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           53,
           58
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "NDMUF-0025",
+      "target": "APA-0033",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           59,
           64
@@ -52275,12 +52407,12 @@
     },
     {
       "source": "LGA-0061",
-      "target": null,
+      "target": "POERA-0117",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           116,
@@ -52290,17 +52422,28 @@
     },
     {
       "source": "LGA-0061",
-      "target": null,
+      "target": "LGA-0078",
       "kind": "absolute",
-      "is_external": true,
+      "is_external": false,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.95,
+      "needs_review": false,
       "spans": [
         [
           142,
           150
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "LGA-0061",
+      "target": "POERA-0117",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": "第二項",
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           164,
           173
@@ -52324,12 +52467,12 @@
     },
     {
       "source": "LGA-0078",
-      "target": null,
+      "target": "CSDA-0003",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           74,
@@ -52459,12 +52602,12 @@
     },
     {
       "source": "LGA-0087-001",
-      "target": null,
+      "target": "POERA-0037",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           244,
@@ -52771,12 +52914,12 @@
     },
     {
       "source": "AUDJV-0005",
-      "target": null,
+      "target": "SEA-0036",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           150,
@@ -52846,12 +52989,12 @@
     },
     {
       "source": "AUDTWN-0001",
-      "target": null,
+      "target": "CYORG-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           17,
@@ -54549,12 +54692,12 @@
     },
     {
       "source": "AUDOMTG-0014",
-      "target": null,
+      "target": "CSSA-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           29,
@@ -54699,12 +54842,12 @@
     },
     {
       "source": "AUDMTG-0014",
-      "target": null,
+      "target": "CSSA-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           29,
@@ -54819,12 +54962,12 @@
     },
     {
       "source": "AUDORG-0001",
-      "target": null,
+      "target": "CYORG-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           9,
@@ -54834,12 +54977,12 @@
     },
     {
       "source": "AUDORG-0004",
-      "target": null,
+      "target": "CYORG-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           10,
@@ -55318,12 +55461,12 @@
     },
     {
       "source": "F9677D5-0001",
-      "target": null,
+      "target": "FTA-0021",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           25,
@@ -55403,29 +55546,6 @@
         [
           81,
           84
-        ]
-      ]
-    },
-    {
-      "source": "GICCEP-0004",
-      "target": null,
-      "kind": "absolute",
-      "is_external": true,
-      "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
-      "spans": [
-        [
-          127,
-          130
-        ],
-        [
-          143,
-          146
-        ],
-        [
-          162,
-          165
         ]
       ]
     },
@@ -55844,17 +55964,28 @@
     },
     {
       "source": "MOEIFA-0008",
-      "target": null,
+      "target": "NPROP-0037",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           44,
           49
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "MOEIFA-0008",
+      "target": "NPROP-0028",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           97,
           102
@@ -55983,12 +56114,12 @@
     },
     {
       "source": "FB9F93A-0001",
-      "target": null,
+      "target": "NTDA-0026",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           60,
@@ -56812,12 +56943,12 @@
     },
     {
       "source": "FB2D9A7-0001",
-      "target": null,
+      "target": "FA-0048-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           17,
@@ -57296,12 +57427,12 @@
     },
     {
       "source": "F271D89-0001",
-      "target": null,
+      "target": "WLA-0089-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           34,
@@ -57341,17 +57472,28 @@
     },
     {
       "source": "F271D89-0003",
-      "target": null,
+      "target": "WSA-0012-002",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           106,
           112
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "F271D89-0003",
+      "target": "WSA-0012-004",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           133,
           139
@@ -57360,12 +57502,12 @@
     },
     {
       "source": "F271D89-0003",
-      "target": null,
+      "target": "HSA-0011",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           229,
@@ -57375,31 +57517,27 @@
     },
     {
       "source": "F271D89-0004",
-      "target": null,
+      "target": "WSA-0012-002",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           126,
           135
-        ],
-        [
-          275,
-          282
         ]
       ]
     },
     {
       "source": "F271D89-0004",
-      "target": null,
+      "target": "WSA-0012-004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.95,
+      "needs_review": false,
       "spans": [
         [
           140,
@@ -57409,12 +57547,12 @@
     },
     {
       "source": "F271D89-0004",
-      "target": null,
+      "target": "WSA-0012-004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           166,
@@ -57424,16 +57562,31 @@
     },
     {
       "source": "F271D89-0004",
-      "target": null,
+      "target": "WLA-0084-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第四項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           191,
           201
+        ]
+      ]
+    },
+    {
+      "source": "F271D89-0004",
+      "target": "HSA-0011",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": "第三項",
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
+        [
+          275,
+          282
         ]
       ]
     },
@@ -57773,12 +57926,12 @@
     },
     {
       "source": "F99BA92-0001",
-      "target": null,
+      "target": "FISH-0056",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           13,
@@ -57818,12 +57971,12 @@
     },
     {
       "source": "F3F436F-0001",
-      "target": null,
+      "target": "FISH-0057",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           24,
@@ -58103,11 +58256,11 @@
     },
     {
       "source": "F988E0A-0001",
-      "target": "F988E0A-0049",
+      "target": "SII-0049",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -58148,11 +58301,11 @@
     },
     {
       "source": "F988E0A-0003",
-      "target": "F988E0A-0048",
+      "target": "SII-0048",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": null,
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -58163,11 +58316,11 @@
     },
     {
       "source": "F988E0A-0003",
-      "target": "F988E0A-0047",
+      "target": "SII-0047",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -58917,12 +59070,12 @@
     },
     {
       "source": "F6C9D55-0001",
-      "target": null,
+      "target": "SSIA-0060-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           63,
@@ -59127,12 +59280,12 @@
     },
     {
       "source": "FBB4228-0001",
-      "target": null,
+      "target": "SPEMA-0007",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           36,
@@ -59172,12 +59325,12 @@
     },
     {
       "source": "FBB4228-0005",
-      "target": null,
+      "target": "SPEMA-0019",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           86,
@@ -59187,12 +59340,12 @@
     },
     {
       "source": "F94F090-0001",
-      "target": null,
+      "target": "TIPEMA-0031",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           48,
@@ -60061,12 +60214,12 @@
     },
     {
       "source": "F0C017D-0001",
-      "target": null,
+      "target": "CSEA-0018",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第四項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           33,
@@ -60076,12 +60229,12 @@
     },
     {
       "source": "F0C017D-0001",
-      "target": null,
+      "target": "PTPEA-0006",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           53,
@@ -60106,12 +60259,12 @@
     },
     {
       "source": "F760681-0001",
-      "target": null,
+      "target": "EMA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           19,
@@ -60301,12 +60454,12 @@
     },
     {
       "source": "F4623BA-0001",
-      "target": null,
+      "target": "HTDA-0012",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           22,
@@ -60571,12 +60724,12 @@
     },
     {
       "source": "F3DFC6F-0001",
-      "target": null,
+      "target": "SII-0029",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           30,
@@ -60586,12 +60739,12 @@
     },
     {
       "source": "F3DFC6F-0001",
-      "target": null,
+      "target": "SII-0031",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.95,
+      "needs_review": false,
       "spans": [
         [
           64,
@@ -60886,12 +61039,12 @@
     },
     {
       "source": "CTEMP-0004",
-      "target": null,
+      "target": "CSAA-0026-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           113,
@@ -60901,12 +61054,12 @@
     },
     {
       "source": "CTEMP-0004",
-      "target": null,
+      "target": "CSAA-0028",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項第一款",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           149,
@@ -61006,21 +61159,43 @@
     },
     {
       "source": "FBED6C2-0005",
-      "target": null,
+      "target": "NHIA-0027",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           254,
           259
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "FBED6C2-0005",
+      "target": "NHIA-0043",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           280,
           285
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "FBED6C2-0005",
+      "target": "NHIA-0047",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           286,
           291
@@ -61059,12 +61234,12 @@
     },
     {
       "source": "FBED6C2-0005",
-      "target": null,
+      "target": "AFSS-0043",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           1120,
@@ -61450,12 +61625,12 @@
     },
     {
       "source": "FDA-0014",
-      "target": null,
+      "target": "PDA-0004",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第二項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           37,
@@ -61465,12 +61640,12 @@
     },
     {
       "source": "FDA-0014",
-      "target": null,
+      "target": "PDA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第七項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 0.95,
+      "needs_review": false,
       "spans": [
         [
           44,
@@ -61484,12 +61659,12 @@
     },
     {
       "source": "FDA-0014",
-      "target": null,
+      "target": "PDA-0005",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           183,
@@ -61499,17 +61674,28 @@
     },
     {
       "source": "FDA-0015",
-      "target": null,
+      "target": "PDA-0006",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           41,
           44
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "FDA-0015",
+      "target": "PDA-0009",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 0.9,
+      "needs_review": false,
+      "spans": [
         [
           45,
           48
@@ -61578,12 +61764,12 @@
     },
     {
       "source": "MEA-0016",
-      "target": null,
+      "target": "PEA-0006",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           169,
@@ -61608,17 +61794,28 @@
     },
     {
       "source": "MEA-0021-002",
-      "target": null,
+      "target": "UNIVA-0024",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           49,
           54
-        ],
+        ]
+      ]
+    },
+    {
+      "source": "MEA-0021-002",
+      "target": "JCA-0031",
+      "kind": "absolute",
+      "is_external": true,
+      "sub_ref": null,
+      "confidence": 1.0,
+      "needs_review": false,
+      "spans": [
         [
           60,
           65
@@ -61687,12 +61884,12 @@
     },
     {
       "source": "FD7F279-0001",
-      "target": null,
+      "target": "ATPEMA-0010",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           72,
@@ -61732,12 +61929,12 @@
     },
     {
       "source": "FA43C4C-0001",
-      "target": null,
+      "target": "ADA-0060",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           36,
@@ -61837,12 +62034,12 @@
     },
     {
       "source": "F395409-0001",
-      "target": null,
+      "target": "ADA-0054",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           21,
@@ -61927,12 +62124,12 @@
     },
     {
       "source": "FEE28F2-0001",
-      "target": null,
+      "target": "ADA-0052",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           58,
@@ -61972,11 +62169,11 @@
     },
     {
       "source": "F950FF8-0001",
-      "target": "F950FF8-0022",
+      "target": "WLA-0022",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -62017,11 +62214,11 @@
     },
     {
       "source": "F950FF8-0003",
-      "target": "F950FF8-0012",
+      "target": "WLA-0012",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -62032,9 +62229,9 @@
     },
     {
       "source": "F950FF8-0003",
-      "target": "F950FF8-0013",
+      "target": "WLA-0013",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
       "confidence": 0.95,
       "needs_review": false,
@@ -62047,9 +62244,9 @@
     },
     {
       "source": "F950FF8-0003",
-      "target": "F950FF8-0014",
+      "target": "WLA-0014",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第二項",
       "confidence": 0.95,
       "needs_review": false,
@@ -62062,9 +62259,9 @@
     },
     {
       "source": "F950FF8-0003",
-      "target": "F950FF8-0025",
+      "target": "WLA-0025",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": null,
       "confidence": 0.95,
       "needs_review": false,
@@ -62077,11 +62274,11 @@
     },
     {
       "source": "F950FF8-0005",
-      "target": "F950FF8-0023",
+      "target": "WLA-0023",
       "kind": "absolute",
-      "is_external": false,
+      "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.95,
+      "confidence": 1.0,
       "needs_review": false,
       "spans": [
         [
@@ -62137,12 +62334,12 @@
     },
     {
       "source": "F9BFD05-0001",
-      "target": null,
+      "target": "FA-0048-001",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           18,
@@ -62182,12 +62379,12 @@
     },
     {
       "source": "FC7BD0C-0001",
-      "target": null,
+      "target": "SLIA-0008",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           41,
@@ -62227,12 +62424,12 @@
     },
     {
       "source": "FC7BD0C-0003",
-      "target": null,
+      "target": "SLIA-0008",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第三項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           21,
@@ -62332,12 +62529,12 @@
     },
     {
       "source": "F82C061-0001",
-      "target": null,
+      "target": "MCA-0092",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": null,
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           32,
@@ -62407,12 +62604,12 @@
     },
     {
       "source": "FBA5022-0001",
-      "target": null,
+      "target": "FSCORG-0007",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           42,
@@ -63362,12 +63559,12 @@
     },
     {
       "source": "FD14EAA-0001",
-      "target": null,
+      "target": "OIDA-0016",
       "kind": "absolute",
       "is_external": true,
       "sub_ref": "第一項",
-      "confidence": 0.0,
-      "needs_review": true,
+      "confidence": 1.0,
+      "needs_review": false,
       "spans": [
         [
           16,
@@ -63759,6 +63956,112 @@
     "LGA": "LGA",
     "政府採購法": "GPA",
     "GPA": "GPA",
+    "公共債務法": "PDA",
+    "PDA": "PDA",
+    "國庫法": "NTLA",
+    "NTLA": "NTLA",
+    "國庫法施行細則": "NTLER",
+    "NTLER": "NTLER",
+    "國有財產法": "NPROP",
+    "NPROP": "NPROP",
+    "國有財產法施行細則": "NPROPER",
+    "NPROPER": "NPROPER",
+    "監察院組織法": "CYORG",
+    "CYORG": "CYORG",
+    "行政程序法": "APA",
+    "APA": "APA",
+    "公務員服務法": "CSSA",
+    "CSSA": "CSSA",
+    "公務人員任用法": "CSAA",
+    "CSAA": "CSAA",
+    "公務人員任用法施行細則": "CSAER",
+    "CSAER": "CSAER",
+    "公務員懲戒法": "CSDA",
+    "CSDA": "CSDA",
+    "中央政府機關總員額法": "CGQAA",
+    "CGQAA": "CGQAA",
+    "總員額法": "CGQAA",
+    "全民健康保險法": "NHIA",
+    "NHIA": "NHIA",
+    "衛生福利部中央健康保險署組織法": "NHIAORG",
+    "NHIAORG": "NHIAORG",
+    "國軍老舊眷村改建條例": "MQRA",
+    "MQRA": "MQRA",
+    "自來水法": "WSA",
+    "WSA": "WSA",
+    "公職人員選舉罷免法": "POERA",
+    "POERA": "POERA",
+    "農業發展條例": "ADA",
+    "ADA": "ADA",
+    "中小企業發展條例": "SMEDA",
+    "SMEDA": "SMEDA",
+    "水利法": "WLA",
+    "WLA": "WLA",
+    "產業創新條例": "SII",
+    "SII": "SII",
+    "科學園區設置管理條例": "SPEMA",
+    "SPEMA": "SPEMA",
+    "消費者保護法": "CPRA",
+    "CPRA": "CPRA",
+    "運動彩券發行條例": "SLIA",
+    "SLIA": "SLIA",
+    "勞工保險條例": "LIA",
+    "LIA": "LIA",
+    "就業保險法": "EIA",
+    "EIA": "EIA",
+    "農民健康保險條例": "FHIA",
+    "FHIA": "FHIA",
+    "勞工職業災害保險及保護法": "LOAIPA",
+    "LOAIPA": "LOAIPA",
+    "勞動部勞工保險局組織法": "BLIORG",
+    "BLIORG": "BLIORG",
+    "促進轉型正義條例": "ATJ",
+    "ATJ": "ATJ",
+    "公務人員考試法": "CSEA",
+    "CSEA": "CSEA",
+    "專門職業及技術人員考試法": "PTPEA",
+    "PTPEA": "PTPEA",
+    "國民教育法": "PEA",
+    "PEA": "PEA",
+    "大學法": "UNIVA",
+    "UNIVA": "UNIVA",
+    "專科學校法": "JCA",
+    "JCA": "JCA",
+    "新市鎮開發條例": "NTDA",
+    "NTDA": "NTDA",
+    "替代役實施條例": "SSIA",
+    "SSIA": "SSIA",
+    "森林法": "FA",
+    "FA": "FA",
+    "溫泉法": "HSA",
+    "HSA": "HSA",
+    "漁業法": "FISH",
+    "FISH": "FISH",
+    "科技產業園區設置管理條例": "TIPEMA",
+    "TIPEMA": "TIPEMA",
+    "能源管理法": "EMA",
+    "EMA": "EMA",
+    "花東地區發展條例": "HTDA",
+    "HTDA": "HTDA",
+    "證券交易法": "SEA",
+    "SEA": "SEA",
+    "貿易法": "FTA",
+    "FTA": "FTA",
+    "農業科技園區設置管理條例": "ATPEMA",
+    "ATPEMA": "ATPEMA",
+    "都市更新條例": "URA",
+    "URA": "URA",
+    "醫療法": "MCA",
+    "MCA": "MCA",
+    "金融監督管理委員會組織法": "FSCORG",
+    "FSCORG": "FSCORG",
+    "離島建設條例": "OIDA",
+    "OIDA": "OIDA",
+    "食品安全衛生管理法": "AFSS",
+    "AFSS": "AFSS",
+    "行政院所屬各機關個案計畫管制評核作業要點": "IPCEP",
+    "IPCEP": "IPCEP",
+    "管制評核作業要點": "IPCEP",
     "中央政府中程計畫預算編製辦法": "CGMBPP",
     "CGMBPP": "CGMBPP",
     "中央對直轄市及縣(市)政府補助辦法": "CACGSB",
@@ -66858,6 +67161,6 @@
       ]
     }
   },
-  "built": "2026-11-19",
+  "built": "2026-11-28",
   "moj_updated": "2026/10/16"
 }

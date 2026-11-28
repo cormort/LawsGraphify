@@ -59,7 +59,9 @@ trap 'notify "❌ 更新失敗：$BASH_COMMAND（第 $LINENO 行）。紀錄：$
 # force-pushes a one-commit "heartbeat" branch with its result, so silence
 # (machine off, offline, job not loaded) gets noticed. Never touches main.
 STATUS="fail"
+OUT=""
 heartbeat() {
+    [[ -n "${OUT:-}" ]] && rm -f "$OUT"
     local blob tree commit
     blob=$(printf 'status=%s\ntime=%s\nhost=%s\n' "$STATUS" "$(date '+%F %T %z')" "$(hostname -s)" | git hash-object -w --stdin)
     tree=$(printf '100644 blob %s\theartbeat.txt\n' "$blob" | git mktree)

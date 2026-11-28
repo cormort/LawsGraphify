@@ -25,6 +25,11 @@ const MAX_RESULTS = 200;
 let exportable = null;      // current view's articles: {name, ids()}
 let currentScope = null;    // {type: "law"|"section", code?, section?, prefix, label}
 let currentSearch = null;   // active search result state for facet filtering
+let nodeSpansCache = new Map();
+const origArticleHtml = new Map();
+let visibleArticles = null;
+let lastScrubId = null;
+let lastChapterId = null;
 const EXPORT_BUTTON = `<button class="tool" type="button" data-export>匯出</button>`;
 const PRINT_BUTTON = `<button class="tool" type="button" data-print aria-label="友善列印">列印</button>`;
 
@@ -195,7 +200,9 @@ function marked(text, a, b, ranges) {
     return html + escapeHtml(text.slice(pos, b));
 }
 
-function linkify(node, focusId, ranges = [], from = 0, to = (node.text || "").length) {
+function getNodeSpans(node) {
+    let spans = nodeSpansCache.get(node.id);
+    if (spans) return spans;
     const text = node.text || "";
     const bySpan = new Map();
     for (const e of outgoing.get(node.id) || []) {
@@ -211,8 +218,14 @@ function linkify(node, focusId, ranges = [], from = 0, to = (node.text || "").le
             bySpan.set(`${m.index},file`, { a: m.index, b: m.index + m[0].length, targets: [], url });
         }
     }
+    spans = [...bySpan.values()].sort((x, y) => x.a - y.a);
+    nodeSpansCache.set(node.id, spans);
+    return spans;
+}
+
+function linkifySpans(text, spans, focusId, ranges = [], from = 0, to = text.length) {
     let html = "", pos = from;
-    for (let { a, b, targets, url: fileUrl } of [...bySpan.values()].sort((x, y) => x.a - y.a)) {
+    for (let { a, b, targets, url: fileUrl } of spans) {
         a = Math.max(a, from);
         b = Math.min(b, to);
         if (a < pos || a >= b) continue;
@@ -231,6 +244,10 @@ function linkify(node, focusId, ranges = [], from = 0, to = (node.text || "").le
         pos = b;
     }
     return html + marked(text, pos, to, ranges);
+}
+
+function linkify(node, focusId, ranges = [], from = 0, to = (node.text || "").length) {
+    return linkifySpans(node.text || "", getNodeSpans(node), focusId, ranges, from, to);
 }
 
 const MARKERS = [
@@ -268,6 +285,8 @@ function lines(norm) {
 }
 
 function formatText(node, focusId, ranges = []) {
+    const text = node.text || "";
+    const spans = getNodeSpans(node);
     let html = "";
     const open = [];
     const close = depth => { while (open.length > depth) { open.pop(); html += "</div></div>"; } };
@@ -275,14 +294,14 @@ function formatText(node, focusId, ranges = []) {
         const m = marker(node.norm.slice(a, b));
         if (!m) {
             if (!/^\S+\.(?:pdf|odt|ods|docx?|xlsx?)$/i.test(node.norm.slice(a, b))) close(0);
-            html += `<div class="para">${linkify(node, focusId, ranges, a, b)}</div>`;
+            html += `<div class="para">${linkifySpans(text, spans, focusId, ranges, a, b)}</div>`;
             continue;
         }
         const level = open.indexOf(m.type);
         close(level >= 0 ? level : open.length);
         open.push(m.type);
-        html += `<div class="item"><span class="mk">${linkify(node, focusId, ranges, a, a + m.length)}</span>`
-            + `<div class="body">${linkify(node, focusId, ranges, a + m.length, b)}`;
+        html += `<div class="item"><span class="mk">${linkifySpans(text, spans, focusId, ranges, a, a + m.length)}</span>`
+            + `<div class="body">${linkifySpans(text, spans, focusId, ranges, a + m.length, b)}`;
     }
     close(0);
     return html;
@@ -312,7 +331,11 @@ function edgeBadges(edges) {
 
 function groupBySource(edges) {
     const groups = new Map();
-    edges.forEach(e => groups.set(e.source, [...(groups.get(e.source) || []), e]));
+    for (const e of edges) {
+        let arr = groups.get(e.source);
+        if (!arr) { arr = []; groups.set(e.source, arr); }
+        arr.push(e);
+    }
     return [...groups.values()];
 }
 
@@ -359,12 +382,10 @@ function renderFavs(favs, withRemove = false) {
     }).join("")}</div>`;
 }
 
-async function exportView() {
-    if (!exportable) return;
-    const { name, ids } = exportable;
+async function downloadCsv(name, idList) {
     const page = location.href.split("#")[0];
     const rows = [["法規", "條次", "條文", "連結"],
-        ...ids().map(id => { const n = nodes.get(id); return n ? [n.law_name, n.article_zh, n.text, `${page}#${id}`] : null; }).filter(Boolean)];
+        ...idList.map(id => { const n = nodes.get(id); return n ? [n.law_name, n.article_zh, n.text, `${page}#${id}`] : null; }).filter(Boolean)];
     const csv = "\ufeff" + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\r\n");
     const file = new File([csv], `${name.replace(/[\\/:*?"<>|]/g, "_")}.csv`, { type: "text/csv" });
     if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
@@ -380,6 +401,42 @@ async function exportView() {
     a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function exportView() {
+    if (!exportable) return;
+    await downloadCsv(exportable.name, exportable.ids());
+}
+
+function favArticleIds(favs) {
+    const out = [], seen = new Set();
+    const add = id => { if (!seen.has(id) && nodes.has(id)) { seen.add(id); out.push(id); } };
+    for (const id of favs) {
+        if (/-\d{4}/.test(id)) add(id);
+        else for (const aid of lawOrder.get(id) || []) add(aid);
+    }
+    return out;
+}
+
+async function copyAllFavs() {
+    const ids = favArticleIds(store.get("favs", []).filter(known));
+    if (!ids.length) { showToast("目前沒有可複製的條文"); return; }
+    const text = ids.map(id => {
+        const n = nodes.get(id);
+        return `${citation(n)}：${n.text}`;
+    }).join("\n\n");
+    try {
+        await navigator.clipboard.writeText(text);
+        showToast(`已複製 ${ids.length} 條收藏（公文格式）`);
+    } catch {
+        prompt("複製下面這段文字：", text);
+    }
+}
+
+async function exportFavsCsv() {
+    const ids = favArticleIds(store.get("favs", []).filter(known));
+    if (!ids.length) { showToast("目前沒有可匯出的條文"); return; }
+    await downloadCsv("我的收藏條文", ids);
 }
 
 function citation(node) {
@@ -493,9 +550,6 @@ function showRate() {
     const pill = document.getElementById("speech-rate-pill");
     if (rateBtn) rateBtn.textContent = `🔊 ${rate}×`;
     if (pill) pill.textContent = `${rate}×`;
-    document.querySelectorAll(".rate-pill").forEach(btn => {
-        btn.setAttribute("aria-pressed", String(Number(btn.dataset.rate) === rate));
-    });
 }
 
 function setRate(newRate) {
@@ -507,13 +561,9 @@ function setRate(newRate) {
 (function initRateControls() {
     const rateRow = document.getElementById("rate-row");
     const rateBtn = document.getElementById("rate-btn");
-    const pills = document.getElementById("rate-pills");
     if (!speech) {
         if (rateRow) rateRow.hidden = true;
         return;
-    }
-    if (pills) {
-        pills.innerHTML = RATES.map(r => `<button class="rate-pill" type="button" data-rate="${r}" aria-pressed="${r === rate}">${r}×</button>`).join("");
     }
     showRate();
     rateBtn?.addEventListener("click", () => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length]));
@@ -623,8 +673,8 @@ function renderDrawer() {
     if (activeDrawerTab === "fav") {
         body.innerHTML = favs.length ? renderFavs(favs, true)
             : `<p class="empty">還沒有收藏。點擊法規或條文旁的 ☆ 即可加入，存在本機瀏覽器。</p>`;
-        footer.innerHTML = `${favs.length ? `<button class="tool" type="button" data-fav-io="export">匯出代碼</button>` : ""}
-            <button class="tool" type="button" data-fav-io="import">匯入備份</button>`;
+        footer.innerHTML = `${favs.length ? `<button class="tool" type="button" data-fav-io="copy-all">複製公文</button><button class="tool" type="button" data-fav-io="csv">匯出 CSV</button><button class="tool" type="button" data-fav-io="export">備份碼</button>` : ""}
+            <button class="tool" type="button" data-fav-io="import">匯入</button>`;
     } else {
         body.innerHTML = recents.length
             ? `<div class="card list">${recents.map(id => `<a href="#${encodeURIComponent(id)}"><span class="row-title">${escapeHtml(label(id))}</span><span class="count">開啟 →</span></a>`).join("")}</div>`
@@ -694,14 +744,26 @@ prefsBtn?.addEventListener("click", e => {
 
 // --- Views ---
 
+function mojSearchUrl(name) {
+    return `https://law.moj.gov.tw/Law/LawSearchResult.aspx?ty=ONEBAR&kw=${encodeURIComponent(name)}`;
+}
+
 function originalLink(l) {
     return `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener"><span class="row-main"><span class="row-title">${escapeHtml(l.name)}</span><span class="meta-pill">外部原文</span></span><span class="count">原文 ↗</span></a>`;
+}
+
+function fundOwners(typeFilter = "") {
+    return [...new Set(
+        Object.entries(FUND_META)
+            .filter(([code, m]) => fundCodeSet.has(code) && (!typeFilter || m[0] === typeFilter))
+            .map(([, m]) => m[1])
+    )].sort((a, b) => a.localeCompare(b, "zh-Hant"));
 }
 
 function renderSection(key) {
     const sec = SECTIONS[key], list = laws.filter(l => l.kind === sec.kind);
     list.sort(sec.sort || ((a, b) => newestFirst(a.code, b.code)));
-    const owners = [...new Set(Object.values(FUND_META).map(m => m[1]))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+    const owners = fundOwners();
     const abolishedCount = laws.filter(l => l.kind === ABOLISHED_KIND).length;
     const topAction = key === "基金"
         ? `<a class="tool subtle-link" href="#${encodeURIComponent("廢止專區")}">廢止法規（${abolishedCount}）→</a>`
@@ -727,16 +789,18 @@ function renderSection(key) {
         ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
 }
 
+function rebuildOwnerOptions(f) {
+    if (!f.t || !f.o) return;
+    const keep = f.o.value;
+    const owners = fundOwners(f.t.value);
+    f.o.innerHTML = `<option value="">全部主管機關</option>` + owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
+    f.o.value = owners.includes(keep) ? keep : "";
+}
+
 function applySectionFilters(f = document.querySelector(".section-search"), changedEl = null) {
     if (!f) return 0;
     const key = f.dataset.section;
-    if (f.t && f.o && changedEl === f.t) {
-        const keep = f.o.value;
-        const owners = [...new Set(Object.values(FUND_META).filter(m => !f.t.value || m[0] === f.t.value).map(m => m[1]))]
-            .sort((a, b) => a.localeCompare(b, "zh-Hant"));
-        f.o.innerHTML = `<option value="">全部主管機關</option>` + owners.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("");
-        f.o.value = owners.includes(keep) ? keep : "";
-    }
+    if (f.t && f.o && changedEl === f.t) rebuildOwnerOptions(f);
     if (f.topic && changedEl === f.topic && f.topic.value) {
         const topic = f.topic.value;
         f.topic.value = "";
@@ -778,8 +842,10 @@ function restoreSectionFilters() {
     if (!f) return;
     const saved = sessionStore.get("sectionFilters", {})[f.dataset.section];
     if (!saved) return;
-    if (f.t && saved.t) f.t.value = saved.t;
-    applySectionFilters(f, f.t);
+    if (f.t && saved.t) {
+        f.t.value = saved.t;
+        rebuildOwnerOptions(f);
+    }
     if (f.o && saved.o) f.o.value = saved.o;
     if (saved.n) {
         const input = document.getElementById("q");
@@ -951,7 +1017,9 @@ function renderArticle(q, marks) {
     } else if (lawHasText) {
         html += `<div class="warn">資料中沒有這一條（可能已刪除、改條號，或條號輸入錯誤）。${incoming.has(id) ? "下面的引用可能已經失效。" : ""}</div>`;
     } else {
-        html += `<p class="muted">這部法規沒有收錄全文，只列出引用它的條文。</p>`;
+        const extUrl = links.get(q.code)?.url || mojSearchUrl(lawName(q.code));
+        html += `<p class="muted">這部法規沒有收錄全文，只列出引用它的條文。</p>
+            <div class="action-bar"><a class="tool" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener">前往全國法規資料庫查原文 ↗</a></div>`;
     }
 
     const bySource = groupBySource(incoming.get(id) || []), favs = store.get("favs", []);
@@ -997,8 +1065,6 @@ const SAME = 0.9, OWN = 0.5, SIMILAR_SHOWN = 5;
 const pairCache = new Map();
 const closestCache = new Map();
 const fundStandingCache = new Map();
-
-function fundCodes() { return fundCodeSet; }
 
 function pairs(node) {
     let set = pairCache.get(node.id);
@@ -1140,9 +1206,9 @@ function applyInLawFilter(raw = document.getElementById("q")?.value || "") {
         const textEl = el.querySelector(".text");
         if (!words.length) {
             el.classList.remove("filter-hidden");
-            if (el.dataset.origHtml) {
-                textEl.innerHTML = el.dataset.origHtml;
-                delete el.dataset.origHtml;
+            if (origArticleHtml.has(id)) {
+                textEl.innerHTML = origArticleHtml.get(id);
+                origArticleHtml.delete(id);
             }
             matched++;
         } else {
@@ -1150,11 +1216,11 @@ function applyInLawFilter(raw = document.getElementById("q")?.value || "") {
             el.classList.toggle("filter-hidden", !ok);
             if (ok) {
                 matched++;
-                if (!el.dataset.origHtml) el.dataset.origHtml = textEl.innerHTML;
+                if (!origArticleHtml.has(id)) origArticleHtml.set(id, textEl.innerHTML);
                 textEl.innerHTML = formatText(node, null, hitRanges(node, words));
-            } else if (el.dataset.origHtml) {
-                textEl.innerHTML = el.dataset.origHtml;
-                delete el.dataset.origHtml;
+            } else if (origArticleHtml.has(id)) {
+                textEl.innerHTML = origArticleHtml.get(id);
+                origArticleHtml.delete(id);
             }
         }
     }
@@ -1173,6 +1239,7 @@ function applyInLawFilter(raw = document.getElementById("q")?.value || "") {
         statusEl.hidden = !words.length;
         statusEl.innerHTML = words.length ? `關鍵字篩選：符合 <strong>${matched}</strong> / ${articles.length} 條` : "";
     }
+    visibleArticles = null;
     const visibleCount = scrubList().length;
     const emptyEl = document.getElementById("full-text-empty");
     if (emptyEl) emptyEl.hidden = visibleCount > 0;
@@ -1185,7 +1252,7 @@ function renderCitedList(code) {
     const l = links.get(code);
     return renderBreadcrumb(code) + `<div class="card"><h2>${escapeHtml(lawName(code))}</h2>
         ${l ? `<p class="muted">這部沒有收錄條文（只有附件，或不在法務部、主計總處的系統），請看原文：</p><div class="list">${originalLink(l)}</div>`
-            : `<p class="muted">這部法規沒有收錄全文，以下是被引用的條文。</p>`}</div>`
+            : `<p class="muted">這部法規沒有收錄全文，以下是被引用的條文。</p><div class="action-bar"><a class="tool" href="${escapeHtml(mojSearchUrl(lawName(code)))}" target="_blank" rel="noopener">前往全國法規資料庫查原文 ↗</a></div>`}</div>`
         + (cited.length ? `<div class="card list">${cited.map(id => `<a href="#${encodeURIComponent(id)}">
             <span class="row-title">${escapeHtml(articleLabel(id))}</span><span class="count">${citerCount(id)} 處</span></a>`).join("")}</div>` : "");
 }
@@ -1264,6 +1331,10 @@ function render(raw, marks) {
     const result = document.getElementById("result");
     exportable = null;
     currentSearch = null;
+    origArticleHtml.clear();
+    visibleArticles = null;
+    lastScrubId = null;
+    lastChapterId = null;
     const q = parseQuery(raw);
     if (!q) result.innerHTML = renderHome();
     else if (q.type === "article") result.innerHTML = renderArticle(q, marks);
@@ -1347,9 +1418,9 @@ function hideSuggest() {
 function findMatchingLaws(normText) {
     const scored = [];
     const seen = new Set();
-    const scoreItem = (code, name, kind, count, url, isAlias = false) => {
+    const scoreItem = (code, name, kind, count, url, matchText = name, isAlias = false) => {
         if (seen.has(code)) return;
-        const n = name.normalize("NFKC").replace(/台/g, "臺");
+        const n = matchText.normalize("NFKC").replace(/台/g, "臺");
         const idx = n.indexOf(normText);
         const codeMatch = code.toLowerCase().includes(normText.toLowerCase());
         if (idx < 0 && !codeMatch) return;
@@ -1368,11 +1439,28 @@ function findMatchingLaws(normText) {
     for (const l of links.values()) scoreItem(l.code, l.name, "原文", 0, l.url);
     for (const [alias, code] of Object.entries(nameToCode)) {
         if (alias === code || seen.has(code)) continue;
+        const normAlias = alias.normalize("NFKC").replace(/台/g, "臺");
+        if (!normAlias.includes(normText)) continue;
         const l = lawByCode.get(code), lk = links.get(code);
-        if (l) scoreItem(code, l.name, l.kind, l.count, null, alias.includes(normText));
-        else if (lk) scoreItem(code, lk.name, "原文", 0, lk.url, true);
+        if (l) scoreItem(code, l.name, l.kind, l.count, null, normAlias, true);
+        else if (lk) scoreItem(code, lk.name, "原文", 0, lk.url, normAlias, true);
     }
     return scored.sort((a, b) => b.score - a.score || a.name.length - b.name.length).slice(0, 6);
+}
+
+function resolveDirectArticle(raw, norm) {
+    let directQ = parseQuery(raw);
+    if (directQ?.type === "article") return directQ;
+    if (currentScope?.type === "law") {
+        const am = norm.replace(/\s+/g, "").match(ARTICLE_PAT);
+        if (am) return { type: "article", code: currentScope.code, main: toNumber(am[1]), sub: am[2] ? toNumber(am[2]) : null };
+    }
+    const tm = norm.match(TRAILING_ART_PAT);
+    if (tm && tm[1].trim()) {
+        const topLaw = findMatchingLaws(tm[1].trim()).find(x => !x.url);
+        if (topLaw) return { type: "article", code: topLaw.code, main: toNumber(tm[3]), sub: tm[4] ? toNumber(tm[4]) : null };
+    }
+    return directQ;
 }
 
 function handleUnifiedInput() {
@@ -1415,18 +1503,12 @@ function handleUnifiedInput() {
         }
     }
 
+    let directQ = raw ? resolveDirectArticle(raw, norm) : null;
+
     // C. In Home (主計法規) / 其他 groups view: live filter the law groups
     if (groupsEl && !currentScope) {
         const shown = applyGroupFilter(raw);
         // Only show compact suggest if user typed a direct article jump (e.g. "預算法 62") or 0 laws matched in this tab
-        let directQ = raw ? parseQuery(raw) : null;
-        if (directQ?.type !== "article" && raw) {
-            const tm = norm.match(TRAILING_ART_PAT);
-            if (tm && tm[1].trim()) {
-                const topLaw = findMatchingLaws(tm[1].trim()).find(x => !x.url);
-                if (topLaw) directQ = { type: "article", code: topLaw.code, main: toNumber(tm[3]), sub: tm[4] ? toNumber(tm[4]) : null };
-            }
-        }
         if (!raw || (shown > 0 && directQ?.type !== "article")) {
             hideSuggest();
             return;
@@ -1437,18 +1519,6 @@ function handleUnifiedInput() {
 
     // Render compact quick-jump suggest dropdown
     let itemsHtml = "";
-    let directQ = parseQuery(raw);
-    if (directQ?.type !== "article" && currentScope?.type === "law" && ARTICLE_PAT.test(norm.replace(/\s+/g, ""))) {
-        const am = norm.replace(/\s+/g, "").match(ARTICLE_PAT);
-        if (am) directQ = { type: "article", code: currentScope.code, main: toNumber(am[1]), sub: am[2] ? toNumber(am[2]) : null };
-    }
-    if (directQ?.type !== "article") {
-        const tm = norm.match(TRAILING_ART_PAT);
-        if (tm && tm[1].trim()) {
-            const topLaw = findMatchingLaws(tm[1].trim()).find(x => !x.url);
-            if (topLaw) directQ = { type: "article", code: topLaw.code, main: toNumber(tm[3]), sub: tm[4] ? toNumber(tm[4]) : null };
-        }
-    }
     if (directQ?.type === "article") {
         const tid = nodeId(directQ.code, directQ.main, directQ.sub);
         if (nodes.has(tid) || lawOrder.has(directQ.code)) {
@@ -1475,14 +1545,42 @@ function handleUnifiedInput() {
         }
     }
 
-    if (!itemsHtml) { hideSuggest(); return; }
+    if (!itemsHtml && raw) {
+        // Still allow clicking to search full text when no law name matched
+    }
+    const scopeText = currentScope ? `在「${currentScope.label.replace(/^本法：/, "")}」搜尋「${raw}」` : `在全部法規搜尋「${raw}」`;
+    itemsHtml += `<button type="button" class="suggest-item suggest-search-all" role="option" data-suggest-submit>
+        <span>🔍 ${escapeHtml(scopeText)}</span>
+        <span class="s-meta">Enter</span>
+    </button>`;
     suggestBox.innerHTML = itemsHtml;
     suggestBox.hidden = false;
     suggestIdx = -1;
 }
 
+function rememberSearch(term) {
+    const clean = term.trim();
+    if (!clean) return;
+    const list = store.get("recentSearches", []).filter(x => x !== clean);
+    store.set("recentSearches", [clean, ...list].slice(0, 5));
+}
+
+function showRecentSearches() {
+    const list = store.get("recentSearches", []);
+    if (!list.length) return;
+    suggestBox.innerHTML = list.map(t => `<button type="button" class="suggest-item" role="option" data-suggest-query="${escapeHtml(t)}">
+        <span>🕘 ${escapeHtml(t)}</span><span class="s-meta">最近搜尋</span></button>`).join("")
+        + `<button type="button" class="suggest-item" role="option" data-clear-search-hist>
+        <span class="muted">清除搜尋紀錄</span><span class="s-meta">×</span></button>`;
+    suggestBox.hidden = false;
+    suggestIdx = -1;
+}
+
 qInput.addEventListener("input", handleUnifiedInput);
-qInput.addEventListener("focus", () => { if (qInput.value.trim()) handleUnifiedInput(); });
+qInput.addEventListener("focus", () => {
+    if (qInput.value.trim()) handleUnifiedInput();
+    else showRecentSearches();
+});
 qClear.addEventListener("click", () => {
     qInput.value = "";
     qClear.hidden = true;
@@ -1516,9 +1614,22 @@ suggestBox.addEventListener("click", e => {
         location.hash = hashBtn.dataset.suggestHash;
         return;
     }
+    const queryBtn = e.target.closest("[data-suggest-query]");
+    if (queryBtn) {
+        qInput.value = queryBtn.dataset.suggestQuery;
+        qClear.hidden = false;
+        hideSuggest();
+        document.getElementById("query-form").requestSubmit();
+        return;
+    }
     if (e.target.closest("[data-suggest-submit]")) {
         hideSuggest();
         document.getElementById("query-form").requestSubmit();
+        return;
+    }
+    if (e.target.closest("[data-clear-search-hist]")) {
+        store.set("recentSearches", []);
+        hideSuggest();
         return;
     }
     if (e.target.closest("a")) hideSuggest();
@@ -1583,10 +1694,6 @@ function updateBack() {
     back.textContent = "← " + (queryLabel(parseQuery(raw), raw) || "首頁");
 }
 back.addEventListener("click", () => history.back());
-window.addEventListener("scroll", () => {
-    back.classList.toggle("away", scrollY > lastY && scrollY > 200);
-    lastY = scrollY;
-}, { passive: true });
 
 // --- Data & Offline Cache ---
 
@@ -1618,7 +1725,9 @@ async function download(cache, index, codes, removed = []) {
         store.set("amended", [...changed.map(id => ({ id, date })), ...older].slice(0, 100));
     }
     await Promise.all(removed.map(code => cache.delete(`laws/${code}.json`)));
-    await cache.put("laws/index.json", new Response(JSON.stringify(index)));
+    await cache.put("laws/index.json", new Response(JSON.stringify(index), {
+        headers: { "Content-Type": "application/json" },
+    }));
 }
 
 async function changedArticles(cache, code, file) {
@@ -1678,6 +1787,7 @@ async function loadData() {
 }
 
 async function init() {
+    nodeSpansCache.clear();
     const data = await loadData();
     const normChar = new Map();
     const normC = c => {
@@ -1759,6 +1869,7 @@ document.getElementById("query-form").addEventListener("submit", e => {
         return;
     }
     const directQ = parseQuery(val);
+    if (directQ?.type === "search") rememberSearch(val);
     const finalQuery = (currentScope && directQ?.type === "search" && !directQ.code && !directQ.section)
         ? `${currentScope.prefix} ${val}`
         : val;
@@ -1836,16 +1947,7 @@ document.addEventListener("click", e => {
         store.set("groupBy", groupBy.dataset.groupBy);
         const groups = document.getElementById("groups");
         groups.outerHTML = renderGroups(groups.dataset.tab);
-        return;
-    }
-
-    const openGrp = e.target.closest("[data-open-group]");
-    if (openGrp) {
-        const details = document.querySelector(`details[data-group="${CSS.escape(openGrp.dataset.openGroup)}"]`);
-        if (details) {
-            details.open = true;
-            details.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
+        if (qInput.value.trim()) applyGroupFilter(qInput.value);
         return;
     }
 
@@ -1928,7 +2030,14 @@ document.addEventListener("click", e => {
     }
 
     const favIo = e.target.closest("[data-fav-io]");
-    if (favIo) { favIo.dataset.favIo === "export" ? exportFavs() : importFavs(); return; }
+    if (favIo) {
+        const mode = favIo.dataset.favIo;
+        if (mode === "copy-all") copyAllFavs();
+        else if (mode === "csv") exportFavsCsv();
+        else if (mode === "export") exportFavs();
+        else importFavs();
+        return;
+    }
 
     if (e.target.closest("[data-export]") && exportable) { exportView(); return; }
 
@@ -1976,6 +2085,7 @@ document.addEventListener("change", e => {
     }
     if (e.target.id === "only-cited" || e.target.id === "only-own") {
         document.getElementById("full-text")?.classList.toggle(e.target.id, e.target.checked);
+        visibleArticles = null;
         const emptyEl = document.getElementById("full-text-empty");
         if (emptyEl) emptyEl.hidden = scrubList().length > 0;
         updateScrubber();
@@ -1989,18 +2099,28 @@ const SCRUB_LINE = 141;
 let scrubTimer = null;
 
 function scrubList() {
-    return [...document.querySelectorAll("#full-text .law-article")].filter(el => el.offsetParent);
+    if (!visibleArticles) {
+        visibleArticles = [...document.querySelectorAll("#full-text .law-article")].filter(el => el.offsetParent);
+    }
+    return visibleArticles;
 }
 
 function showScrub(list, i) {
     scrubber.style.setProperty("--f", list.length > 1 ? i / (list.length - 1) : 0);
-    const chapter = list[i].dataset.chapter;
-    scrubber.querySelector(".bubble").innerHTML = escapeHtml(list[i].querySelector(".hit-head a").textContent)
-        + (chapter ? `<small>${escapeHtml(chapter)}</small>` : "");
-    const chId = list[i].dataset.chapterId;
-    document.querySelectorAll(".toc button").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.scroll === chId);
-    });
+    const el = list[i];
+    if (el.id !== lastScrubId) {
+        lastScrubId = el.id;
+        const chapter = el.dataset.chapter;
+        scrubber.querySelector(".bubble").innerHTML = escapeHtml(el.querySelector(".hit-head a").textContent)
+            + (chapter ? `<small>${escapeHtml(chapter)}</small>` : "");
+    }
+    const chId = el.dataset.chapterId;
+    if (chId !== lastChapterId) {
+        lastChapterId = chId;
+        document.querySelectorAll(".toc button").forEach(btn => {
+            btn.classList.toggle("active", btn.dataset.scroll === chId);
+        });
+    }
 }
 
 function updateScrubber() {
@@ -2036,17 +2156,26 @@ scrubber.addEventListener("pointermove", e => { if (scrubber.classList.contains(
 for (const type of ["pointerup", "pointercancel"]) {
     scrubber.addEventListener(type, () => scrubber.classList.remove("drag"));
 }
-window.addEventListener("scroll", () => {
-    if (scrubber.hidden) return;
-    updateScrubber();
-    scrubber.classList.add("show");
-    clearTimeout(scrubTimer);
-    scrubTimer = setTimeout(() => scrubber.classList.remove("show"), 1000);
-}, { passive: true });
-
 const toTop = document.getElementById("to-top");
-window.addEventListener("scroll", () => { toTop.style.display = window.scrollY > 600 ? "block" : "none"; }, { passive: true });
 toTop.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+
+let scrollTicking = false;
+window.addEventListener("scroll", () => {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(() => {
+        scrollTicking = false;
+        back.classList.toggle("away", scrollY > lastY && scrollY > 200);
+        lastY = scrollY;
+        toTop.style.display = window.scrollY > 600 ? "block" : "none";
+        if (!scrubber.hidden) {
+            updateScrubber();
+            scrubber.classList.add("show");
+            clearTimeout(scrubTimer);
+            scrubTimer = setTimeout(() => scrubber.classList.remove("show"), 1000);
+        }
+    });
+}, { passive: true });
 
 // --- PWA Install & Service Worker ---
 

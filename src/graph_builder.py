@@ -13,7 +13,7 @@ import re
 from datetime import date
 
 import yaml
-from citation_resolver import extract_short_names, parse_citations, load_aliases, normalize_text
+from citation_resolver import extract_short_names, parse_citations, load_aliases, normalize_text, register_alias
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -133,10 +133,13 @@ def original_offsets(text):
     -> half-width), so offsets map 1:1 or 1:n. Returns None if that ever fails,
     and the caller then drops the spans rather than linking the wrong words.
     """
+    norm = normalize_text(text)
+    if norm == text:
+        return list(range(len(text) + 1))
     starts = []
     for i, char in enumerate(text):
         starts.extend([i] * len(normalize_text(char)))
-    if len(starts) != len(normalize_text(text)):
+    if len(starts) != len(norm):
         return None
     return starts + [len(text)]
 
@@ -160,8 +163,7 @@ def build_graph():
                 law_data = json.load(f)
             law_files[filename] = law_data
             if law_data.get("code"):
-                name_to_code[normalize_text(law_data["name"])] = law_data["code"]
-                name_to_code[law_data["code"]] = law_data["code"]
+                register_alias(law_data["name"], law_data["code"])
 
     nodes = []
     edges = []
@@ -245,6 +247,8 @@ def build_graph():
                 parsed_edges = parse_citations(text, current_law_code=law_code, current_article_no=curr_coord,
                                                article_order=article_order,
                                                local_aliases=short_names)
+                if not parsed_edges:
+                    continue
                 # An article citing the same target twice is still one edge;
                 # every place it is cited is kept in "spans" (original text)
                 offsets = original_offsets(text)
@@ -278,11 +282,14 @@ def build_graph():
         **load_meta(),
     }
 
-    # web/ copy is what the dashboard fetches
-    for output_graph_path in (os.path.join(BASE_DIR, "data", "laws_graph.json"),
-                              os.path.join(BASE_DIR, "web", "laws_graph.json")):
-        with open(output_graph_path, "w", encoding="utf-8") as out_f:
-            json.dump(graph_data, out_f, ensure_ascii=False, indent=2)
+    # web/ copy is what the dashboard fetches (compact JSON for fast download)
+    data_graph_path = os.path.join(BASE_DIR, "data", "laws_graph.json")
+    web_graph_path = os.path.join(BASE_DIR, "web", "laws_graph.json")
+    with open(data_graph_path, "w", encoding="utf-8") as out_f:
+        json.dump(graph_data, out_f, ensure_ascii=False, indent=2)
+    with open(web_graph_path, "w", encoding="utf-8") as out_f:
+        json.dump(graph_data, out_f, ensure_ascii=False, separators=(",", ":"))
+    output_graph_path = web_graph_path
 
     write_law_files(graph_data, os.path.join(BASE_DIR, "web", "laws"))
 

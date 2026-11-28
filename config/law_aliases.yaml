@@ -23,6 +23,60 @@ aliases:
   財政收支劃分法: TFA
   地方制度法: LGA
   政府採購法: GPA
+  公共債務法: PDA
+  國庫法: NTLA
+  國庫法施行細則: NTLER
+  國有財產法: NPROP
+  國有財產法施行細則: NPROPER
+  監察院組織法: CYORG
+  行政程序法: APA
+  公務員服務法: CSSA
+  公務人員任用法: CSAA
+  公務人員任用法施行細則: CSAER
+  公務員懲戒法: CSDA
+  中央政府機關總員額法: CGQAA
+  總員額法: CGQAA
+  全民健康保險法: NHIA
+  衛生福利部中央健康保險署組織法: NHIAORG
+  國軍老舊眷村改建條例: MQRA
+  自來水法: WSA
+  公職人員選舉罷免法: POERA
+  農業發展條例: ADA
+  中小企業發展條例: SMEDA
+  水利法: WLA
+  產業創新條例: SII
+  科學園區設置管理條例: SPEMA
+  消費者保護法: CPRA
+  運動彩券發行條例: SLIA
+  勞工保險條例: LIA
+  就業保險法: EIA
+  農民健康保險條例: FHIA
+  勞工職業災害保險及保護法: LOAIPA
+  勞動部勞工保險局組織法: BLIORG
+  促進轉型正義條例: ATJ
+  公務人員考試法: CSEA
+  專門職業及技術人員考試法: PTPEA
+  國民教育法: PEA
+  大學法: UNIVA
+  專科學校法: JCA
+  新市鎮開發條例: NTDA
+  替代役實施條例: SSIA
+  森林法: FA
+  溫泉法: HSA
+  漁業法: FISH
+  科技產業園區設置管理條例: TIPEMA
+  能源管理法: EMA
+  花東地區發展條例: HTDA
+  證券交易法: SEA
+  貿易法: FTA
+  農業科技園區設置管理條例: ATPEMA
+  都市更新條例: URA
+  醫療法: MCA
+  金融監督管理委員會組織法: FSCORG
+  離島建設條例: OIDA
+  食品安全衛生管理法: AFSS
+  行政院所屬各機關個案計畫管制評核作業要點: IPCEP
+  管制評核作業要點: IPCEP
 
   # 歲計類
   中央政府中程計畫預算編製辦法: CGMBPP
@@ -212,7 +266,7 @@ aliases:
   # （已廢止的跳過、新設的加入；代碼取名稱雜湊，新增時不會變動既有代碼）
 
 # 只當被引用對象、不抓全文的外部法規代碼（src/fetch_laws.py 會略過）
-external: [DPPA, CIVIL, GPA, ACA, FOUNDA, PPIER, PEPA, EYORG, FOIA]
+external: [DPPA, CIVIL, GPA, ACA, FOUNDA, PPIER, PEPA, EYORG, FOIA, PDA, NTLA, NTLER, NPROP, NPROPER, CYORG, APA, CSSA, CSAA, CSAER, CSDA, CGQAA, NHIA, NHIAORG, MQRA, WSA, POERA, ADA, SMEDA, WLA, SII, SPEMA, CPRA, SLIA, LIA, EIA, FHIA, LOAIPA, BLIORG, ATJ, CSEA, PTPEA, PEA, UNIVA, JCA, NTDA, SSIA, FA, HSA, FISH, TIPEMA, EMA, HTDA, SEA, FTA, ATPEMA, URA, MCA, FSCORG, OIDA, AFSS, IPCEP]
 
 # 不在法務部、主計總處系統的法規（行政院、人事總處、立法院發布）：不抓全文，
 # 首頁「沒有收錄條文，連到原文」列出，連到主管機關的原文
