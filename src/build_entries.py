@@ -446,7 +446,7 @@ def label(it) -> str:
     if isinstance(it, str):
         return it
     ls = [ITEM.sub('', it['lines'][0], count=1).lstrip().lstrip('.、．')] + it['lines'][1:]   # 先去標號，「(二)   保險費…」標號後的大空白才不會切掉說明
-    return ''.join(re.split(r'\s{2,}|' + DR, l.strip())[0] for l in ls).lstrip('.、． ')
+    return re.sub(r'\s*同左$', '', ''.join(re.split(r'\s{2,}|' + DR, l.strip())[0] for l in ls).lstrip('.、． '))   # 只隔一格的預算欄「同左」（特11-1）
 
 
 def gutters(lines, min_gap=2, ratio=.9):
