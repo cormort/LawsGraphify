@@ -286,7 +286,7 @@ TEXT_FIX = {'作15-1 原住民族綜合發展基金會計制度，提主計會�
 
 
 # Word 符號字型的私用區碼：Wingdings 0x81–0x8A、Wingdings 2 0x6A–0x73 都是 ①–⑩；0x20 是空白。不轉的話網頁顯示成方塊
-PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' ', ord('绌'): '絀', ord('貣'): '起'}   # 简体「绌」（特04-1）
+PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' ', ord('绌'): '絀', ord('貣'): '起', ord('卺'): '取'}   # 简体「绌」（特04-1）
 # NFKC 會把 ①② 變成 1、2（失去圈號，還可能被當成項次），圈號區塊不正規化
 nfkc = lambda s: re.sub(r'[^\u2460-\u24ff]+', lambda m: unicodedata.normalize('NFKC', m[0]), s).translate(PUA)
 
