@@ -621,6 +621,7 @@ def clean_desc(rows):
         if e.get("ctx"):   # 上層標題同樣去字間空白（特12-1「購 置 或 建 造 -分次驗收」）
             # 帶自身分錄的母項當上層標題時連分錄一起進來（「購置土地○1 預先支付土地款時:貸:銀行存款」）：截到子項標記或借貸前
             e["ctx"] = ' > '.join(re.split(r'○|①|\(1\)|[借貸]:', x)[0].rstrip(':：') or x if re.search(r'[借貸]:', x) else x for x in e["ctx"].split(' > '))
+            e["ctx"] = re.sub(r'(?<=之處理)[一二三四五六七八九]$|(?<=之處理)[一二三四五六七八九](?= > )', '', e["ctx"])   # 直書「十\n五」項號殘字（作09-1「代管資產之處理五」）
             e["ctx"] = re.sub(r"(?<=[\u4e00-\u9fff、，,。:：;；()（）「」-]) +(?=[\u4e00-\u9fff、，,。:：;；()（）「」-])", "", e["ctx"])
 
 
@@ -763,6 +764,7 @@ def main(root):
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
+    _u = [{'ctx': '代管資產之處理五 > x', 'text': ''}]; clean_desc(_u); assert _u[0]['ctx'] == '代管資產之處理 > x', _u
     _t = [{'ctx': '貳 > 購置土地○1 預先支付土地款時:貸:銀行存款', 'text': ''}]; clean_desc(_t); assert _t[0]['ctx'] == '貳 > 購置土地', _t
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
     apply_overrides(rows)
