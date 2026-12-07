@@ -490,6 +490,8 @@ def sides(col: str):
                 rcol = None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
+        elif cur is not None and t and ind < last - 2 and t[0] not in '-─－—]' and re.search(r'[,，。:：;；○]|[時後]$|^[註並(（]', re.split(r'\s{2,}', t)[0]):   # 比科目起點更靠左的無借貸行是子標題或註（作11-1「票據兌現時」），不是科目
+            cur = None
         t = re.sub(r'^(\d{6,})\s{2,}(?=[^\d\s])', r'\1 ', t)   # 營04-1「180203    郵政票券印製費」：代號與名稱同欄
         t = re.split(r'\s{2,}', t)[0].strip()   # 右側備註不要
         t = re.sub(r'\s+(?:日記|序時|帳簿|簿$).*$', '', t)   # 只隔一格的「記帳簿」欄（特17-2「…用途別科目] 日記」）
@@ -722,4 +724,5 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
+    assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     main(sys.argv[1])
