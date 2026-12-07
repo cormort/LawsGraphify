@@ -494,7 +494,7 @@
   td.entry-cell, td.extra-cell {
     border-left: 1px solid var(--border);
   }
-  td.extra-cell pre {
+  td.extra-cell pre, td.extra-cell .entry-lines {
     color: var(--muted);
   }
   pre {
@@ -504,6 +504,36 @@
     font-family: ui-monospace, "SF Mono", "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace;
     font-size: .85em;
     line-height: 1.6;
+  }
+  .entry-lines {
+    font-family: ui-monospace, "SF Mono", "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace;
+    font-size: .85em;
+    line-height: 1.65;
+  }
+  .el {
+    display: flex;
+    align-items: baseline;
+  }
+  .el-cr { padding-left: 1.2em; }
+  .el-lab {
+    flex: 0 0 auto;
+    min-width: 2.3em;
+    white-space: nowrap;
+  }
+  .el-txt {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .el-rem {
+    display: inline-block;
+    margin-left: .8em;
+    font-size: .92em;
+    color: var(--muted);
+  }
+  .el-note {
+    color: var(--muted);
+    white-space: pre-wrap;
   }
   .dr { color: var(--dr); font-weight: 600; }
   .cr { color: var(--cr); font-weight: 600; }
@@ -779,6 +809,7 @@ const CAP = 300;
 const SKELETON = '<div class="skeleton" aria-hidden="true">' +
   '<div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>';
 let rows = [];
+let allAccounts = new Set();
 let activeKind = '';
 let activeCtx = '';
 let limit = CAP;
@@ -832,6 +863,7 @@ async function loadEntries() {
       crf: flat((r.cr || []).join('')),
       topCtx: r.ctx ? r.ctx.split(' > ')[0] : '',
     }));
+    allAccounts = new Set(rows.flatMap(r => [...(r.dr || []), ...(r.cr || [])]));
     loadRecent();
     const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
     Object.keys(dates).sort().forEach(s => {
@@ -923,20 +955,18 @@ function prettySrc(s) {
   return { code, title: t, full: [code, t].filter(Boolean).join(' ') };
 }
 
-// 將分錄欄的借／貸科目轉為可點擊反查（外觀保持純淨文字，僅 hover 淡底線）
+// 將分錄欄的借／貸科目轉為可點擊反查（原文／無借貸字樣欄位使用）
 function formatEntry(s, hl, accounts) {
   const accSpan = (text, html) =>
     `<span class="acc" role="button" tabindex="0" data-acc="${esc(text)}" title="點擊反查此科目" aria-label="反查科目：${esc(text)}">${html}</span>`;
   return s.split('\n').map(line => {
     const m = line.match(/^(\s*[(（]?)(借或貸|借|貸)([)）]?\s*[:：]?\s*)(\S.*)$/);
     if (!m) {
-      // 不寫借貸字的制度（故宮、債務基金）：科目逐行列出，整行就是科目
       const t = line.trim();
       return accounts?.has(t) ? accSpan(t, hl(line)) : hl(line);
     }
     const [, lead, lab, sep, rest] = m;
     const cls = lab === '貸' ? 'cr' : 'dr';
-    // 截到右側備註欄（兩格以上空白）之前作為科目名
     const sp = rest.search(/\s{2,}/);
     const accPart = sp > 0 ? rest.slice(0, sp) : rest;
     const tail = sp > 0 ? rest.slice(sp) : '';
@@ -946,6 +976,79 @@ function formatEntry(s, hl, accounts) {
       : hl(accPart);
     return `${esc(lead)}<span class="${cls}">${esc(lab)}</span>${esc(sep)}${accHtml}${hl(tail)}`;
   }).join('\n');
+}
+
+const ENTRY_LAB_RE = /^\s*((?:[\u2460-\u2473]|[(（]\d+[)）])\s*)?(?:[(（](借|貸)[)）]|(借或貸|借|貸)(?:\s*[:：]|\s+))\s*(\S.*)$/;
+
+// 結構化渲染分錄欄：合併 PDF 窄欄硬換行、正規化借貸間距，並以 flex 凸排對齊第 2 行與同側續列科目
+function renderEntryCol(s, hl, accounts) {
+  const rawLines = s.split('\n');
+  if (!rawLines.some(l => ENTRY_LAB_RE.test(l))) {
+    return `<pre>${formatEntry(s, hl, accounts)}</pre>`;
+  }
+  const accSpan = (text, html) =>
+    `<span class="acc" role="button" tabindex="0" data-acc="${esc(text)}" title="點擊反查此科目" aria-label="反查科目：${esc(text)}">${html}</span>`;
+  const accList = accounts ? [...accounts] : [];
+  const items = [];
+  let curSide = null;
+
+  for (const raw of rawLines) {
+    const t = raw.trim();
+    if (!t) continue;
+    const m = raw.match(ENTRY_LAB_RE);
+    if (m) {
+      const prefix = (m[1] || '').trim();
+      const lab = m[2] || m[3];
+      const rest = m[4].trim();
+      const sp = rest.search(/\s{2,}/);
+      const text = sp > 0 ? rest.slice(0, sp) : rest;
+      const tail = sp > 0 ? rest.slice(sp).trim() : '';
+      curSide = lab === '貸' ? 'cr' : 'dr';
+      items.push({ type: lab === '借或貸' ? 'both' : curSide, prefix, lab, text, tail });
+      continue;
+    }
+    const isNote = t === '或' || /[:：]$/.test(t) || /^[(（]?不[做作]/.test(t) || /^註[:：]/.test(t) ||
+      (/^[(（]/.test(t) && /[，,。]/.test(t));
+    if (isNote || !curSide) {
+      items.push({ type: 'note', text: t });
+      if (t === '或' || /[:：]$/.test(t)) curSide = null;
+      continue;
+    }
+    const sp = t.search(/\s{2,}/);
+    const part = sp > 0 ? t.slice(0, sp) : t;
+    const tail = sp > 0 ? t.slice(sp).trim() : '';
+    const prev = items[items.length - 1];
+    if (prev && prev.type !== 'note' && !prev.tail) {
+      const joined = prev.text + part;
+      const known = accounts?.has(joined) || allAccounts.has(joined) || accList.some(a => a.startsWith(joined));
+      const unclosed = (prev.text.split('(').length > prev.text.split(')').length) ||
+        (prev.text.split('（').length > prev.text.split('）').length) ||
+        (prev.text.split('[').length > prev.text.split(']').length);
+      const dangling = /[-─－—/、]$/.test(prev.text) || /^[)）\]]/.test(part) ||
+        (part.length === 1 && /[\u4e00-\u9fff]/.test(part));
+      if (known || unclosed || dangling) {
+        prev.text = joined;
+        if (tail) prev.tail = tail;
+        continue;
+      }
+    }
+    items.push({ type: curSide, prefix: '', lab: '', text: part, tail });
+  }
+
+  return `<div class="entry-lines">` + items.map(it => {
+    if (it.type === 'note') return `<div class="el-note">${hl(it.text)}</div>`;
+    const cls = it.type === 'cr' ? 'el el-cr' : 'el el-dr';
+    const labCls = it.type === 'cr' ? 'cr' : 'dr';
+    const labHtml = it.lab
+      ? `<span class="el-lab">${it.prefix ? esc(it.prefix) : ''}<span class="${labCls}">${esc(it.lab)}</span>：</span>`
+      : `<span class="el-lab" aria-hidden="true"></span>`;
+    const cleanAcc = it.text.replace(/\s+\S*傳票.*$/, '').replace(/\s+同左$/, '').trim();
+    const txtHtml = cleanAcc.length >= 2 && !/^[(（]?不[做作]/.test(cleanAcc)
+      ? accSpan(cleanAcc, hl(it.text))
+      : hl(it.text);
+    const remHtml = it.tail ? `<span class="el-rem">${hl(it.tail)}</span>` : '';
+    return `<div class="${cls}">${labHtml}<span class="el-txt">${txtHtml}${remHtml}</span></div>`;
+  }).join('') + `</div>`;
 }
 
 function render() {
@@ -1056,10 +1159,10 @@ function render() {
       html += `<tr data-grp-row="${grpIdx}">
         <td class="no">${esc(r.no)}</td>
         <td class="desc">${ctx}${hl(r.desc || '')}<div class="row-actions"><details class="raw"><summary>檢視原文</summary><pre>${formatEntry(r.text, hl)}</pre></details><button type="button" class="copy-btn" data-copy="${idx}">複製分錄</button></div></td>
-        <td class="entry-cell"><pre>${formatEntry(r.cols[0] || '', hl, new Set([...(r.dr || []), ...(r.cr || [])]))}</pre></td>` +
+        <td class="entry-cell">${renderEntryCol(r.cols[0] || '', hl, new Set([...(r.dr || []), ...(r.cr || [])]))}</td>` +
         Array.from({ length: wide - 1 }, (_, i) => {
           const val = r.cols[i + 1];
-          return `<td class="${val ? 'extra-cell' : 'empty'}">${val ? `<pre>${formatEntry(val, hl)}</pre>` : ''}</td>`;
+          return `<td class="${val ? 'extra-cell' : 'empty'}">${val ? renderEntryCol(val, hl) : ''}</td>`;
         }).join('') + `</tr>`;
     } else {
       html += `<tr data-grp-row="${grpIdx}">
