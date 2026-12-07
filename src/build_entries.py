@@ -286,7 +286,7 @@ TEXT_FIX = {'作15-1 原住民族綜合發展基金會計制度，提主計會�
 
 
 # Word 符號字型的私用區碼：Wingdings 0x81–0x8A、Wingdings 2 0x6A–0x73 都是 ①–⑩；0x20 是空白。不轉的話網頁顯示成方塊
-PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' '}
+PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' ', ord('绌'): '絀'}   # 简体「绌」（特04-1）
 # NFKC 會把 ①② 變成 1、2（失去圈號，還可能被當成項次），圈號區塊不正規化
 nfkc = lambda s: re.sub(r'[^\u2460-\u24ff]+', lambda m: unicodedata.normalize('NFKC', m[0]), s).translate(PUA)
 
@@ -585,6 +585,7 @@ def doc_date(stem: str) -> str:
     return '提主計會議版' if '提主計會議' in stem else ''
 
 
+HDRW = r'(?:\s*(?:例\s*次|項\s*次|分\s*類|交\s*易\s*事\s*項|會\s*計\s*事\s*項))+$'
 VOU = r'(?:收入|支出|轉帳|收支|分錄)\s*(?:說\s*明)?\s*傳\s*票'   # 記帳憑證欄字樣
 VOU2 = r'[(（]?付款憑單[)）]?'
 VOUCOL = {'作03-1 國軍生產及服務作業基金會計制度'}   # 憑證欄只寫「轉帳」「支出」，欄頭直書「說明傳票」
@@ -597,6 +598,7 @@ def clean_desc(rows):
         if e.get('desc'):
             d = re.sub(VOU2, ' ', re.sub(VOU, ' ', e['desc']))
             d = re.sub(r'[(（]\d[)）](?:會計|預算)科目', ' ', d)
+            d = re.sub(HDRW, '', d)   # 跨頁重複的表頭字（「例次」「分類 項次 交易事項」「會 計 事 項」）
             d = re.sub(r'\s(?:收入|支出|轉帳)傳(?!\s*票)|\s票$|\s票(?![據券])(?=[\u4e00-\u9fff])', ' ', d) if '票' in e.get('text', '') else d   # 直書憑證欄斷在說明折行間（特09-1「審 轉帳傳定…。 票」）   # 特05-1 分錄欄小標落在說明欄
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
@@ -755,7 +757,7 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
-    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案。 或現轉 (1)會計科目', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案。'], u
+    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案。 或現轉 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案。'], u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])

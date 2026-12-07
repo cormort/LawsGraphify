@@ -1,3 +1,4 @@
+import re
 """稽核 entries.json：逐制度對照原檔分錄釋例段，列出可能的抽取問題。
 
 用法: python3 src/audit_entries.py "<會計制度(全) 資料夾>" > audit.md
@@ -28,6 +29,7 @@ def invariants(rows):
             a, c = Counter(t), Counter(flat(r['desc'] + ''.join(r['cols'])))
             mk = Counter(flat(r['no']) + '.、．')
             mk += Counter({ch: 99 for ch in '收入支出轉帳分錄說明傳票現借付款憑單()（）或會計預算科目12'}) if '傳' in r['text'] and '票' in r['text'] or '憑單' in r['text'] or r['src'] in b.VOUCOL or '預算科目' in r['text'] else Counter()   # 說明欄去掉的憑證字樣（只容許單向少字）
+            mk += Counter({ch: 99 for w in ('例次', '項次', '分類', '交易事項', '會計事項') if all(x in t for x in w) for ch in w})   # clean_desc 去掉的表頭字（直書時不相鄰）
             if +(+(a - c) - mk) or +(+(c - a) - Counter(flat(r['no']) + '.、．')):
                 bad.append((r['src'], r['no'], '字元不符'))
         for x in (r.get('dr') or []) + (r.get('cr') or []):
