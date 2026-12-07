@@ -6,6 +6,7 @@
   未拆欄 沒有 cols
   缺貸方 有借方科目卻沒有貸方（或反之），常是拆欄切錯或項次切太細
   過長   單筆超過 40 行，可能多筆併成一筆
+另全庫不變式（必須為 0）：拆欄後字元與原文相同、借貸科目皆出自原文
 """
 import json, re, sys, unicodedata
 from collections import defaultdict
@@ -17,8 +18,27 @@ import build_entries as b
 flat = lambda s: re.sub(r'\s', '', s)
 
 
+def invariants(rows):
+    """拆欄不得增刪字（項次標記除外）；dr/cr 科目必須是原文子字串。回傳違反的 (src, no)。"""
+    from collections import Counter
+    bad = []
+    for r in rows:
+        t = flat(r['text'])
+        if 'cols' in r:
+            a, c = Counter(t), Counter(flat(r['desc'] + ''.join(r['cols'])))
+            mk = Counter(flat(r['no']) + '.、．')
+            if +(+(a - c) - mk) or +(+(c - a) - mk):
+                bad.append((r['src'], r['no'], '字元不符'))
+        for x in (r.get('dr') or []) + (r.get('cr') or []):
+            if flat(x) not in t:
+                bad.append((r['src'], r['no'], f'科目不在原文：{x}'))
+    return bad
+
+
 def main(root):
     rows = json.load(open(Path(__file__).parent.parent / 'web/entries.json'))
+    inv = invariants(rows)
+    print(f'# 不變式違反：{len(inv)}', *inv[:50], sep='\n', file=sys.stderr)
     by = defaultdict(list)
     for r in rows:
         by[r['src']].append(r)

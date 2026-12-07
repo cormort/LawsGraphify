@@ -26,6 +26,7 @@
   table.ov td { padding: .3rem .6rem; } table.ov a { color: inherit; } td.num { text-align: right; width: 5rem; } table.ov td.meta { width: 9rem; white-space: nowrap; }
   .dr { color: #8a2b0a; font-weight: 600; } .cr { color: #0a5a8a; font-weight: 600; }
   mark { background: #ffe58a; }
+  details.raw { margin-top: .3rem; font-size: .8rem; color: #888; } details.raw summary { cursor: pointer; }
   #upd { width: 100%; margin: 0; padding: .3rem .6rem; background: #fff3c4; border-radius: 6px; font-size: .9rem; }
   code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
   /* 手機：表格改卡片，每列一張，欄位直排 */
@@ -74,8 +75,9 @@ const CAP = 300;   // 全文搜尋最多顯示筆數；選定單一制度時全�
 let rows = [];
 
 fetch('entries.json').then(r => r.json()).then(data => {
+  // drf/crf 不加分隔：科目名稱常斷成兩行
   rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text),
-    drf: flat((r.dr || []).join('')), crf: flat((r.cr || []).join(''))   // 不加分隔：科目名稱常斷成兩行 }));
+    drf: flat((r.dr || []).join('')), crf: flat((r.cr || []).join('')) }));
   const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
   Object.keys(dates).sort().forEach(s => $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s)));
   fromHash();
@@ -121,7 +123,7 @@ function render() {
     if (r.src !== last) html += `<tr class="grp"><th colspan="${2 + wide}">${esc(last = r.src)}${r.date ? ` <span class="meta">${/^\d/.test(r.date) ? '核定 ' : ''}${esc(r.date)}</span>` : ''}${r.ocr ? ' <span class="meta">（掃描檔 OCR，可能有誤字，請對照原檔）</span>' : ''}</th></tr>`;
     const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
     html += r.cols
-      ? `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}${hl(r.desc)}</td>` +
+      ? `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}${hl(r.desc)}<details class="raw"><summary>原文</summary><pre>${entry(r.text)}</pre></details></td>` +
         Array.from({ length: wide }, (_, i) => `<td${r.cols[i] ? '' : ' class="empty"'}>${r.cols[i] ? `<pre>${entry(r.cols[i])}</pre>` : ''}</td>`).join('') + '</tr>'
       : `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}</td><td colspan="${wide}"><pre>${entry(r.text)}</pre></td></tr>`;
   }
