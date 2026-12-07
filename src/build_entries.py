@@ -286,7 +286,7 @@ TEXT_FIX = {'作15-1 原住民族綜合發展基金會計制度，提主計會�
 
 
 # Word 符號字型的私用區碼：Wingdings 0x81–0x8A、Wingdings 2 0x6A–0x73 都是 ①–⑩；0x20 是空白。不轉的話網頁顯示成方塊
-PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' ', ord('绌'): '絀'}   # 简体「绌」（特04-1）
+PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' ', ord('绌'): '絀', ord('貣'): '起'}   # 简体「绌」（特04-1）
 # NFKC 會把 ①② 變成 1、2（失去圈號，還可能被當成項次），圈號區塊不正規化
 nfkc = lambda s: re.sub(r'[^\u2460-\u24ff]+', lambda m: unicodedata.normalize('NFKC', m[0]), s).translate(PUA)
 
@@ -585,7 +585,7 @@ def doc_date(stem: str) -> str:
     return '提主計會議版' if '提主計會議' in stem else ''
 
 
-CATW = r'(?<=[\u4e00-\u9fff])(?:支出|收入|其他|固定資產|長期投資、固定資產及無形資產|產)類$'   # 下一大類的直書類別名（特04-2「…支出支出類」）
+CATW = r'(?<=[\u4e00-\u9fff])(?:(?:支出|收入|其他|固定資產|長期投資、固定資產及無形資產|產)類|(?:固定資產|無形資產)部[分份])$'   # 下一大類的直書類別名（特04-2「…支出支出類」）
 HDRW = r'(?:\s*(?:例\s*次|項\s*次|分\s*類|交\s*易\s*事\s*項|會\s*計\s*事\s*項))+$'
 VOU = r'(?:收入|支出|轉帳|收支|分錄)\s*(?:說\s*明)?\s*傳\s*票'   # 記帳憑證欄字樣
 VOU2 = r'[(（]?付款憑單[)）]?'
