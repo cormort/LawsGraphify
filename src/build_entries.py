@@ -703,6 +703,27 @@ def fold_parents(rows):
     rows[:] = out
 
 
+CJ = r'[\u4e00-\u9fff、()（）\-－—─]'
+
+
+def tidy_acc(rows):
+    """科目字樣整理：分散對齊的字間空白（「銀 行 存 款」）去掉；右側備註欄字接在科目後（「財產交易短絀 生短絀時」）
+    而空白前那段是別筆用過的科目 → 只留科目。ponytail: 以全庫科目當字典，全庫沒出現過的科目不動。"""
+    sp = lambda x: re.sub(rf'(?<={CJ}) +(?={CJ})', '', x) if len(re.findall(rf'(?={CJ} {CJ})', x)) >= 3 else x
+    for e in rows:
+        for s in ('dr', 'cr'):
+            if e.get(s):
+                e[s] = [sp(x) for x in e[s]]
+    k = Counter(x for e in rows for s in ('dr', 'cr') for x in e.get(s) or [])
+    for e in rows:
+        for s in ('dr', 'cr'):
+            L = e.get(s) or []
+            for i, x in enumerate(L):
+                h = re.split(r'\s+', x)[0]
+                if h != x and len(h) >= 3 and not re.search(r'[X×x○]$', h) and not re.match(r'\s*[-－—─(（]', x[len(h):].lstrip()) and k[h] and re.search(r'[一-鿿]$', x):
+                    L[i] = h
+
+
 def join_wraps(rows):
     """折行斷成兩個的科目（「累計折舊-土地改良」「物」）：接起來的全名在別筆出現過才接。
     ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
@@ -763,7 +784,7 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
-    fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
+    fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)
     _u = [{'ctx': '代管資產之處理五 > x', 'text': ''}]; clean_desc(_u); assert _u[0]['ctx'] == '代管資產之處理 > x', _u
     _t = [{'ctx': '貳 > 購置土地○1 預先支付土地款時:貸:銀行存款', 'text': ''}]; clean_desc(_t); assert _t[0]['ctx'] == '貳 > 購置土地', _t
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
@@ -774,6 +795,8 @@ def main(root):
 
 
 if __name__ == '__main__':
+    v = [{'dr': ['銀 行 存 款', '財產交易短絀 生短絀時', '累計折舊-XX 設備', '備抵呆帳 — 應收帳款']}, {'cr': ['財產交易短絀']}]
+    tidy_acc(v); assert v[0]['dr'] == ['銀行存款', '財產交易短絀', '累計折舊-XX 設備', '備抵呆帳 — 應收帳款'], v
     t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
     u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息收到'
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
