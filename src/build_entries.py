@@ -617,7 +617,14 @@ def clean_desc(rows):
             d = re.sub(r'\s{2,}', ' ', d).strip()
             # 分散對齊或折行留下的字間空白（「每 月 及 年 度」）：中文不留空白，查詢才找得到
             d = re.sub(r'(?<=[\u4e00-\u9fff、，,。:：;；()（）「」]) (?=[\u4e00-\u9fff、，,。:：;；()（）「」])', '', d)
+            if e.get('no', '').isdigit():   # 說明尾黏著自己的項號（特03-3「呆帳之估列15」）
+                d = re.sub(r'(?<=[\u4e00-\u9fff])' + e['no'] + '$', '', d)
             e['desc'] = re.sub(CATW, '', d)
+        if e.get('src', '').startswith('營04-1'):   # 頁緣直書章名「組織與…」殘字
+            e['ctx'] = e['ctx'].replace('組織與', ''); e['desc'] = (e.get('desc') or '').replace('組織與', '') or e.get('desc')
+            for k in ('dr', 'cr'):
+                if e.get(k):
+                    e[k] = [x for x in e[k] if x != '組織與']
         if e.get("ctx"):   # 上層標題同樣去字間空白（特12-1「購 置 或 建 造 -分次驗收」）
             # 帶自身分錄的母項當上層標題時連分錄一起進來（「購置土地○1 預先支付土地款時:貸:銀行存款」）：截到子項標記或借貸前
             e["ctx"] = ' > '.join(re.split(r'○|①|\(1\)|[借貸]:', x)[0].rstrip(':：') or x if re.search(r'[借貸]:', x) else x for x in e["ctx"].split(' > '))
@@ -785,6 +792,7 @@ def main(root):
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)
+    _w = [{'no': '15', 'desc': '呆帳之估列15', 'ctx': '', 'text': ''}]; clean_desc(_w); assert _w[0]['desc'] == '呆帳之估列', _w
     _u = [{'ctx': '代管資產之處理五 > x', 'text': ''}]; clean_desc(_u); assert _u[0]['ctx'] == '代管資產之處理 > x', _u
     _t = [{'ctx': '貳 > 購置土地○1 預先支付土地款時:貸:銀行存款', 'text': ''}]; clean_desc(_t); assert _t[0]['ctx'] == '貳 > 購置土地', _t
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
