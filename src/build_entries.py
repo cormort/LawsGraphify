@@ -12,7 +12,7 @@ DR = r'[(（]借[)）]|借\s*[:：]|(?<!\S)借\s+(?=\S)'
 # 貸方前不可緊接中文字：原住民基金辦法的「應不予核貸:」曾被當成貸方行（借方不限，OCR 常把說明黏到「借:」前）
 CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*[:：]|(?<!\S)貸\s+(?=\S)'
 # 每頁重複的表頭（「交易事項 會計分錄 記帳憑證」「會計科目 預算科目」…）；單獨的「科目」常是科目名稱斷行，保留
-HDR = re.compile(r'^(交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
+HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登入帳簿|日記帳|記帳|預算科目及|交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
@@ -139,7 +139,7 @@ def extract(txt: str, seg_out: list | None = None):
     heads += [i for i, l in enumerate(lines) if l.strip().startswith('為應不同觀點')]
     if not heads:
         return []
-    segs = []
+    segs, labs = [], []
     for h in heads:
         seg = []
         lab = re.findall(r'附\s*錄\s*([一二三四五六七八九十\d]+)', ' '.join(lines[max(0, h - 2):h + 1]))
@@ -149,6 +149,7 @@ def extract(txt: str, seg_out: list | None = None):
                 break
             seg.append(l)
         segs.append(seg)
+        labs.append(lab[-1] if lab else None)
 
     def table_hdr(seg):  # 表頭有「分錄」＋「交易／會計事項」（目錄列會帶「釋例」字樣，排除）
         hdr = re.sub(r'\s', '', ''.join(seg[:8]))
@@ -163,11 +164,14 @@ def extract(txt: str, seg_out: list | None = None):
         last = max((i for i, l in enumerate(best) if re.search(DR + '|' + CR, l)), default=len(best))
         tail = next((i for i in range(last + 1, len(best)) if ITEM.match(best[i]) or SEC.match(best[i])), len(best))
         best = best[:tail]
+    own = labs[next((i for i, g in enumerate(segs) if g is best), 0)] if best else None   # 本段所屬附錄編號
     if seg_out is not None:
         seg_out.extend(best)
     items, cur, ctx = [], None, []   # ctx：(標號型態, 縮排, 項次或字串) 的堆疊
     for l in best:
-        if PAGE.fullmatch(l) or is_hdr(l):   # 頁碼、頁首表頭
+        if PAGE.fullmatch(l) or is_hdr(l) or HEAD.search(l):   # 頁碼、頁首表頭、頁首重複的「附錄五 交易事項分錄釋例」（不可當 END，否則跨頁續行被丟）
+            continue
+        if (m := END.match(l)) and own and m[1] == own:   # 頁首重複的「附錄五」不是段尾
             continue
         if FORM.match(l) or (END.match(l) and items):   # 「格式 5」「附錄 4 會計簿籍之格式」：後面是表格範例，丟到下個項次為止
             cur = None
@@ -197,6 +201,16 @@ def extract(txt: str, seg_out: list | None = None):
             items.append(cur)
         elif cur:
             cur['lines'].append(l)
+    # 垂直置中：子項的借行排在子項標號之上，落進上一筆（「4 收到…款項 借:銀行存款」「(一)收到時 貸:暫收…」）
+    # 上一筆只有借、下一筆第一個借貸行是貸 → 從第一個借行起移給下一筆（同一行左側的說明留在原筆）
+    first_lab = lambda ls: next((('D' if re.search(DR, x) else 'C') for x in ls if re.search(DR + '|' + CR, x)), None)
+    for it, nx in zip(items, items[1:]):
+        if first_lab(nx['lines']) == 'C' and any(re.search(DR, x) for x in it['lines']) \
+                and not any(re.search(CR, x) for x in it['lines']):
+            k = next(i for i, x in enumerate(it['lines']) if re.search(DR, x))
+            l, pos = it['lines'][k], re.search(DR, it['lines'][k]).start()
+            nx['lines'] = [' ' * pos + l[pos:]] + it['lines'][k + 1:] + nx['lines']
+            it['lines'] = it['lines'][:k] + ([l[:pos].rstrip()] if l[:pos].strip() else [])
     # 無「借」字的表格：用整段的欄間空白切欄；第一欄若只是項次（很窄）就併入交易事項
     # 只看表格開頭 60 行（故宮表後接收支保管辦法全文）。至少要切出 交易事項｜分錄｜其他 三欄才採用：
     # 債務基金的交易事項與分錄欄間沒有空白，只找得到一條欄界，硬切會把科目切進說明
@@ -274,6 +288,8 @@ def split_cols(text: str, no: str, cuts=None):
         allp = sorted(set(pos) | {m.start() for l in lines for m in re.finditer(CR, l)})
         starts = [allp[0]] + [b for a, b in zip(allp, allp[1:]) if b - a > 8]
         starts = [c for c in starts if any(c <= p_ < c + 9 for p_ in pos)] or starts[:1]   # 只留有借的欄
+        if allp[0] < pos[0] <= allp[0] + 10 and starts[0] != allp[0]:   # 貸比第一個借更靠左 9–10 格（醫療藥品 75）：同一欄
+            starts = [allp[0]] + [c for c in starts if c > pos[0]]
         vch = sorted({m.start(1) for l in lines for m in re.finditer(r'\s{2,}(\S{0,4}傳票)', l)})
         if vch and vch[0] > starts[-1] + 6 and vch[-1] - vch[0] <= 6:   # 傳票欄在最後一個分錄欄右側且對齊
             starts.append(vch[0])
@@ -286,10 +302,17 @@ def split_cols(text: str, no: str, cuts=None):
     # 說明折行超過分錄欄起點（「…廠房及設   貸:」）：跨在切點上的字歸說明，該行切點右移到字尾
     lab = re.compile(r'(?:[(（]\d+[)）])?(?:' + DR + '|' + CR + ')')
     def c0(l, c):
-        if c and len(l) > c and l[c - 1] != ' ':
-            while c < len(l) and l[c] != ' ' and not lab.match(l, c): c += 1
+        sp = c == cut[0]   # 單空格分散字只出現在交易事項欄；傳票、備註欄間可能只隔一格
+        if c and len(l) > c and (l[c - 1] != ' ' or (sp and c > 1 and l[c - 2] != ' ' and l[c] != ' ' and not lab.match(l, c))):
+            # 單一空格不斷字（分散對齊「累 積 餘 貸:」），兩格以上才是欄間
+            while c < len(l) and (l[c:c + 2] != '  ' if sp else l[c] != ' ') and not lab.match(l, c) and not (l[c] == ' ' and lab.match(l, c + 1)): c += 1
         return c
-    c0s = [[c0(l, c) for c in cut[:-1]] + [None] for l in lines]   # 每行各自的切點
+    def adj(l):   # 每行各自的切點；右移後不可越過下一欄切點（否則字被重複或吞掉）
+        cs = [c0(l, c) for c in cut[:-1]]
+        for k in range(1, len(cs)):
+            cs[k] = max(cs[k], cs[k - 1])
+        return cs + [None]
+    c0s = [adj(l) for l in lines]
     desc = ''.join(l[:c[0]].strip() for l, c in zip(lines, c0s))
     desc = desc[len(no):].strip() if desc.startswith(no) else desc
     desc = desc.lstrip('.、． ')
