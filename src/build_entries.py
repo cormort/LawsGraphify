@@ -27,7 +27,8 @@ OCR_DIR = Path(__file__).resolve().parent.parent / 'data/ocr'
 
 # 例次垂直置中、列間無空行的格線表：文字版面切不出項次，改用 pdfplumber 依格線取儲存格
 # （需 pdfplumber：uv run --with pdfplumber python3 src/build_entries.py …）
-TABLE_FILES = {'作06-1 科技產業園區作業基金會計制度-提主計會議', '作06-1 產業園區開發管理基金會計制度-提主計會議'}
+TABLE_FILES = {'作06-1 科技產業園區作業基金會計制度-提主計會議', '作06-1 產業園區開發管理基金會計制度-提主計會議',
+               '作12-2 管制藥品製藥工廠作業基金會計制度-1070712'}
 
 
 def table_entries(path: Path) -> list:
@@ -77,6 +78,61 @@ def table_entries(path: Path) -> list:
         o['dr'], o['cr'] = sides(o['cols'][0])
     return out
 
+
+# 不寫借貸、以縮排分借貸的格線表（債務基金：例次｜會計事項｜會計分錄｜預算分錄），交易事項與科目間沒有空白，
+# 文字版面切不開 → 依直線分欄，各分錄欄內頂格為借、縮排為貸
+INDENT_FILES = {'債01-1 中央政府債務基金會計制度附錄-1091229'}
+
+
+def indent_entries(path: Path) -> list:
+    import pdfplumber
+    out = []
+    with pdfplumber.open(path) as pdf:
+        for pg in pdf.pages:
+            t = nfkc(''.join(c['text'] for c in pg.chars))
+            if not ('例次' in t and '分' in t and '預' in t) or '編號' in t:
+                continue
+            xs = sorted({round(e['x0']) for e in pg.edges if e['orientation'] == 'v'})
+            bd = [x for i, x in enumerate(xs) if not i or x - xs[i - 1] > 6]   # 合併相近的直線 → 欄界
+            if len(bd) < 4:
+                continue
+            rows = {}
+            for c in pg.chars:
+                rows.setdefault(round(c['top'] / 4), []).append(c)
+            body = False
+            for k in sorted(rows):
+                cs = sorted((c for c in rows[k] if c['text'].strip()), key=lambda c: c['x0'])
+                cell = [[c for c in cs if lo - 3 <= c['x0'] < hi - 3] for lo, hi in zip(bd, bd[1:] + [9999])]
+                txt = [nfkc(''.join(c['text'] for c in cc)).replace(' ', '') for cc in cell]
+                if '例次' in ''.join(txt):   # 表頭（下一列「會計｜預算」也是表頭）→ 等到第一個例次
+                    body = False; continue
+                body = body or bool(txt[0])
+                if not body or not any(txt[1:]) or PAGE.fullmatch(''.join(txt)):
+                    continue
+                if txt[0] and out and out[-1]['no'] == '十' and out[-1]['_n'] == 1:   # 「十一」直書成兩行
+                    out[-1]['no'] += txt[0]; txt[0] = ''
+                if txt[0]:
+                    out.append({'no': txt[0], 'ctx': '', 'desc': '', '_ent': [], '_bud': [], '_n': 0})
+                if not out:
+                    continue
+                o = out[-1]
+                o['_n'] += 1
+                o['desc'] += txt[1]
+                for j, key in ((2, '_ent'), (3, '_bud')):
+                    if j < len(cell) and txt[j]:
+                        o[key].append((cell[j][0]['x0'], txt[j]))
+    for o in out:
+        del o['_n']
+        cols = []
+        for key in ('_ent', '_bud'):
+            ls = o.pop(key)
+            base = min((x for x, _ in ls), default=0)
+            cols.append('\n'.join(('  ' if x > base + 4 else '') + s for x, s in ls))
+        ent = o['cols'] = cols
+        side = lambda cr: [s for s in ent[0].split('\n') if s.startswith('  ') == cr]
+        o['dr'], o['cr'] = side(False), [s.strip() for s in side(True)]
+        o['text'] = '\n'.join([f"{o['no']} {o['desc']}"] + o['cols'])
+    return out
 
 
 def ocr_layout(pdf: Path, page: int) -> str:
@@ -374,7 +430,7 @@ def main(root):
             continue
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
         date = doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name)
-        its = table_entries(p) if p.stem in TABLE_FILES else extract(text_of(p))
+        its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
