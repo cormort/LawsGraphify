@@ -701,7 +701,8 @@ def join_wraps(rows):
                 while i < len(L) - 1:
                     j = L[i] + L[i + 1]
                     if k[j] and k[L[i]] <= 3 * k[j] or (L[i], L[i + 1]) in WRAP_PAIRS or std_wrap(L[i], L[i + 1]) or segw(L[i], L[i + 1]) \
-                            or L[i].count('(') > L[i].count(')') and L[i + 1].count(')') > L[i + 1].count('('):   # 「…(資產」「明細科目)」
+                            or L[i].count('(') > L[i].count(')') and L[i + 1].count(')') > L[i + 1].count('(') \
+                            or L[i].count('[') > L[i].count(']'):   # 「…[××計畫-購置」「機械及設備/」…「置雜項設備]」   # 「…(資產」「明細科目)」
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
@@ -736,7 +737,8 @@ if __name__ == '__main__':
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
     w = [{'desc': '退還保留款(', 'cols': ['品)或保固金(品)\n借:銀行存款']}]; lift_desc(w); assert w[0]['desc'] == '退還保留款(品)或保固金(品)' and w[0]['cols'][0] == '借:銀行存款', w
-    t.append({'cr': ['設備(資產', '明細科目)'], 'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊' and t[-1]['cr'] == ['設備(資產明細科目)'], t[-1]
+    t.append({'cr': ['設備(資產', '明細科目)'], 'x': ['資產[購置', '機械/', '設備]'], 'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊' and t[-1]['cr'] == ['設備(資產明細科目)'], t[-1]
+    t.append({'dr': ['資產[購置', '機械/', '設備]']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]'], t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
