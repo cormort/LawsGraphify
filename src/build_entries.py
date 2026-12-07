@@ -18,7 +18,7 @@ is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.mat
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
 SEC = re.compile(r'^\s*([壹貳參肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
-ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
+ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*(?:\d+-\d+[a-z]?|[\d一二三四五六七八九十]+)\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
 END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*)?$|^\s*(柒|捌|玖|拾)、')
 
 
@@ -463,7 +463,12 @@ def sides(col: str):
         if lab:
             t = t[lab.end():].lstrip()
             # 借貸行右側若有備註，記下備註欄起點；之後從那附近起頭的續行是備註（備註欄未切開時），不是科目
-            rcol = (len(l) - len(t) + r.end()) if (r := re.search(r'\S\s{2,}(?=\S)', t)) else None
+            if (r := re.search(r'\S\s{2,}(?=\S)', t)):
+                rcol = len(l) - len(t) + r.end()
+            elif rcol is not None and len(l) > rcol and l[rcol - 1] == ' ' and l[rcol - 2] != ' ':   # 同一備註欄只隔一格（作16-1「…應付保證 忘科目」）
+                t = t[:len(t) - (len(l) - rcol)].rstrip()
+            else:
+                rcol = None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
         t = re.split(r'\s{2,}', t)[0].strip()   # 右側備註不要
@@ -577,6 +582,27 @@ def std_wrap(a: str, b: str) -> bool:
     return x + y in STD and x not in STD and y not in STD
 
 
+CODE = re.compile(r'\s*\d{2}[\dX]{2,}\s*$')
+
+
+def fill_unlabeled(rows):
+    """沒有「借:」「貸:」字樣的分錄欄：
+    作03-1 借、貸各占一欄，科目代號行與名稱行交錯；作14-1 借方齊頭、貸方縮一格。"""
+    for e in rows:
+        cs = e.get('cols') or []
+        if e.get('dr') or e.get('cr') or not cs or not cs[0].strip():
+            continue
+        ls = [l for l in cs[0].split('\n') if l.strip()]
+        if len(cs) >= 2 and any(CODE.match(l) for l in ls):
+            nm = lambda c: [l.strip() for l in c.split('\n') if l.strip() and not CODE.match(l) and not re.fullmatch(r'[借貸方票\s]+', l)]   # 直書欄名「借方」「貸方」「傳票」殘字
+            e['dr'], e['cr'] = nm(cs[0]), nm(cs[1])
+        elif not re.search(r'[,，。:：詳]', cs[0]):
+            ind = [len(l) - len(l.lstrip()) for l in ls]
+            k = next((i for i, n in enumerate(ind) if n > ind[0]), 0)
+            if k and all(n > ind[0] for n in ind[k:]):
+                e['dr'], e['cr'] = [l.strip() for l in ls[:k]], [l.strip() for l in ls[k:]]
+
+
 def join_wraps(rows):
     """折行斷成兩個的科目（「累計折舊-土地改良」「物」）：接起來的全名在別筆出現過才接。
     ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
@@ -611,7 +637,7 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
-    join_wraps(rows); clean_desc(rows)
+    fill_unlabeled(rows); join_wraps(rows); clean_desc(rows)
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
@@ -621,8 +647,9 @@ if __name__ == '__main__':
     t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
     u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息 收到'
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
+    v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
     join_wraps(t); assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
-    assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
+    assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
     r = split_cols('  3   政府撥入收入。                 借:銀行存款                      借:銀行存款\n                          貸:公庫撥款收入                     貸:公庫撥款收入', '3')
