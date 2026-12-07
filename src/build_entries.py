@@ -231,7 +231,19 @@ def extract(txt: str, seg_out: list | None = None):
         seg_out.extend(best)
     items, cur, ctx = [], None, []   # ctx：(標號型態, 縮排, 項次或字串) 的堆疊
     for l in best:
-        if PAGE.fullmatch(l) or is_hdr(l) or HEAD.search(l):   # 頁碼、頁首表頭、頁首重複的「附錄五 交易事項分錄釋例」（不可當 END，否則跨頁續行被丟）
+        mv = []
+        # 單獨一行、靠左的數字是置中的例次（作03-2「 1」），不是頁碼（頁碼置中、縮排深）；
+        # 其上方緊鄰、未帶借貸的說明行（「取得改建基地購置土地:」）屬於它
+        # 上一行以「○」起頭者是「○」＋數字拼成的圈號（作11-1 ①給付核定時），不在此列
+        prev = next((x for x in reversed(cur['lines']) if x.strip()), '') if cur else ''
+        if cur and re.fullmatch(r' {0,3}\d{1,2}', l) and not prev.strip().startswith('○'):
+            k = len(cur['lines'])
+            while k > 1 and not re.search(DR + '|' + CR, x := cur['lines'][k - 1]) \
+                    and (not x.strip() or 3 <= len(x) - len(x.lstrip()) <= len(l) - len(l.lstrip()) + 4):
+                k -= 1
+            mv, cur['lines'] = [x for x in cur['lines'][k:] if x.strip()], cur['lines'][:k]
+            l += ' '
+        elif PAGE.fullmatch(l) or is_hdr(l) or HEAD.search(l):   # 頁碼、頁首表頭、頁首重複的「附錄五 交易事項分錄釋例」（不可當 END，否則跨頁續行被丟）
             continue
         if (m := END.match(l)) and own and m[1] == own:   # 頁首重複的「附錄五」不是段尾
             continue
@@ -258,7 +270,7 @@ def extract(txt: str, seg_out: list | None = None):
                 while ctx and ctx[-1][0] != 'SEC' and ctx[-1][1] > ind + 1:
                     ctx.pop()
             # 存項次本身，輸出時才取其完整說明（標題常斷成數行）
-            cur = {'no': no, 'lines': [l], 'ctx': [v for _, _, v in ctx]}
+            cur = {'no': no, 'lines': [l] + mv, 'ctx': [v for _, _, v in ctx]}
             ctx.append((t, ind, cur))
             items.append(cur)
         elif cur:
@@ -273,7 +285,9 @@ def extract(txt: str, seg_out: list | None = None):
         if first_lab(nx['lines']) == 'C' and dang:
             k = dang[0]
             l, pos = it['lines'][k], re.search(DR, it['lines'][k]).start() if not crs else 0
-            nx['lines'] = [' ' * pos + l[pos:]] + it['lines'][k + 1:] + nx['lines']
+            mv = [' ' * pos + l[pos:]] + it['lines'][k + 1:]
+            h = 1 if re.fullmatch(r'\s*\d{1,2}\s*', nx['lines'][0]) else 0   # 只有標號的行留在最前
+            nx['lines'] = nx['lines'][:h] + mv + nx['lines'][h:]
             it['lines'] = it['lines'][:k] + ([l[:pos].rstrip()] if l[:pos].strip() else [])
     # 無「借」字的表格：用整段的欄間空白切欄；第一欄若只是項次（很窄）就併入交易事項
     # 只看表格開頭 60 行（故宮表後接收支保管辦法全文）。至少要切出 交易事項｜分錄｜其他 三欄才採用：
@@ -348,7 +362,7 @@ def sides(col: str):
             rcol = (len(l) - len(t) + r.end()) if (r := re.search(r'\S\s{2,}(?=\S)', t)) else None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
-        if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()) and t != '同左':   # 右側備註不要
+        if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()) and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」   # 右側備註不要
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
             if not lab and cur and (cur[-1][-1] in '-─－—' or t[0] in '-─－—' and ind <= last + 2 and cur[-1][0] not in '-─－—'):
                 cur[-1] += t
