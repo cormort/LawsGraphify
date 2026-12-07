@@ -34,7 +34,7 @@ def table_entries(path: Path) -> list:
     """格線表 → 項次列。表頭列「例次｜交易事項｜帳務處理｜…｜備註」；合併儲存格（None）是大類標題，作 ctx；
     無例次的列是跨頁續列，併回上一筆；表格欄數改變即段落結束。金額欄（XXX）不收。"""
     import pdfplumber
-    nf = lambda s: unicodedata.normalize('NFKC', s or '').strip()
+    nf = lambda s: nfkc(s or '').strip()
     out, ctx, col, ncol, started = [], '', None, 0, False
     with pdfplumber.open(path) as pdf:
         for pg in pdf.pages:
@@ -129,9 +129,15 @@ def text_of(p: Path) -> str:
     return subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True).stdout
 
 
+# Word 符號字型的私用區碼：Wingdings 0x81–0x8A、Wingdings 2 0x6A–0x73 都是 ①–⑩；0x20 是空白。不轉的話網頁顯示成方塊
+PUA = {**{0xF081 + i: chr(0x2460 + i) for i in range(10)}, **{0xF06A + i: chr(0x2460 + i) for i in range(10)}, 0xF020: ' '}
+# NFKC 會把 ①② 變成 1、2（失去圈號，還可能被當成項次），圈號區塊不正規化
+nfkc = lambda s: re.sub(r'[^\u2460-\u24ff]+', lambda m: unicodedata.normalize('NFKC', m[0]), s).translate(PUA)
+
+
 def extract(txt: str, seg_out: list | None = None):
     """seg_out：給稽核用，放入選中的分錄釋例段原始行。"""
-    lines = unicodedata.normalize('NFKC', txt).replace('\f', '\n').splitlines()  # PDF 常用 CJK 相容字
+    lines = nfkc(txt).replace('\f', '\n').splitlines()  # PDF 常用 CJK 相容字
     # 標題是短行；排除本文「…格式、會計科目及交易事項分錄釋例，如為…」之類提及
     heads = [i for i, l in enumerate(lines) if HEAD.search(l) and len(l.strip()) <= 40
              and not re.search(r'[,，。]|如附錄|相關分錄', l)]
@@ -204,11 +210,13 @@ def extract(txt: str, seg_out: list | None = None):
     # 垂直置中：子項的借行排在子項標號之上，落進上一筆（「4 收到…款項 借:銀行存款」「(一)收到時 貸:暫收…」）
     # 上一筆只有借、下一筆第一個借貸行是貸 → 從第一個借行起移給下一筆（同一行左側的說明留在原筆）
     first_lab = lambda ls: next((('D' if re.search(DR, x) else 'C') for x in ls if re.search(DR + '|' + CR, x)), None)
+    # 例次置中的格線表（作10-2、特03-3）：本筆貸行之後又出現借行 → 那是下一筆的第一行，整行（含左側說明）移過去
     for it, nx in zip(items, items[1:]):
-        if first_lab(nx['lines']) == 'C' and any(re.search(DR, x) for x in it['lines']) \
-                and not any(re.search(CR, x) for x in it['lines']):
-            k = next(i for i, x in enumerate(it['lines']) if re.search(DR, x))
-            l, pos = it['lines'][k], re.search(DR, it['lines'][k]).start()
+        crs = [i for i, x in enumerate(it['lines']) if re.search(CR, x)]
+        dang = [i for i, x in enumerate(it['lines']) if re.search(DR, x) and (not crs or i > crs[-1])]
+        if first_lab(nx['lines']) == 'C' and dang:
+            k = dang[0]
+            l, pos = it['lines'][k], re.search(DR, it['lines'][k]).start() if not crs else 0
             nx['lines'] = [' ' * pos + l[pos:]] + it['lines'][k + 1:] + nx['lines']
             it['lines'] = it['lines'][:k] + ([l[:pos].rstrip()] if l[:pos].strip() else [])
     # 無「借」字的表格：用整段的欄間空白切欄；第一欄若只是項次（很窄）就併入交易事項
@@ -267,17 +275,30 @@ def gutters(lines, min_gap=2, ratio=.9):
 
 def sides(col: str):
     """會計分錄欄 → (借方科目, 貸方科目)；續行歸前一側。"""
-    dr, cr, cur = [], [], None
+    dr, cr, cur, rcol, last = [], [], None, None, 0
     for l in col.split('\n'):
         t = l.strip()
+        ind = len(l) - len(l.lstrip())
         t = re.sub(r'^(?:[(（]\d+[)）]|\d+[.、]?)\s*(?=[(（]?[借貸])', '', t)   # 「(1)借:庫存現金」
+        lab = None
         # 允許前面黏 1–3 字（欄切在借貸左邊時帶進的說明尾字，如 OCR 的「減借:」）
         if (m := re.search(r'(' + DR + r')\s*', t)) and m.start() <= 3:
-            cur, t = dr, t[m.end():]
+            cur, lab = dr, m
         elif (m := re.search(r'(' + CR + r')\s*', t)) and m.start() <= 3:
-            cur, t = cr, t[m.end():]
-        if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()):   # 右側備註不要
-            cur.append(t)
+            cur, lab = cr, m
+        if lab:
+            t = t[lab.end():].lstrip()
+            # 借貸行右側若有備註，記下備註欄起點；之後從那附近起頭的續行是備註（備註欄未切開時），不是科目
+            rcol = (len(l) - len(t) + r.end()) if (r := re.search(r'\S\s{2,}(?=\S)', t)) else None
+        elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
+            continue
+        if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()) and t != '同左':   # 右側備註不要
+            # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
+            if not lab and cur and (cur[-1][-1] in '-─－—' or t[0] in '-─－—' and ind <= last + 2 and cur[-1][0] not in '-─－—'):
+                cur[-1] += t
+            else:
+                cur.append(t)
+                last = l.find(t)   # 科目文字起點
     return dr, cr
 
 

@@ -8,7 +8,7 @@
   過長   單筆超過 40 行，可能多筆併成一筆
 另全庫不變式（必須為 0）：拆欄後字元與原文相同、借貸科目皆出自原文
 """
-import json, re, sys, unicodedata
+import json, re, sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -30,7 +30,7 @@ def invariants(rows):
             if +(+(a - c) - mk) or +(+(c - a) - mk):
                 bad.append((r['src'], r['no'], '字元不符'))
         for x in (r.get('dr') or []) + (r.get('cr') or []):
-            if flat(x) not in t:
+            if flat(x) not in t and not any(flat(x) in flat(c) for c in r.get('cols', [])):   # 兩欄科目交錯時折行只在欄內連續
                 bad.append((r['src'], r['no'], f'科目不在原文：{x}'))
     return bad
 
@@ -51,7 +51,7 @@ def main(root):
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem)
         seg = []
         if p.stem not in b.TABLE_FILES:   # 格線表改由儲存格取，文字版面段落對不上，不比漏行
-            b.extract(unicodedata.normalize('NFKC', b.text_of(p)), seg)
+            b.extract(b.text_of(p), seg)
         es = by.get(name, [])
         hay = flat(''.join(e['text'] + e['ctx'] for e in es))
         # 第一個項次前是表前說明（「為應不同觀點…」），不算漏行
