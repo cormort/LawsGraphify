@@ -17,7 +17,7 @@ is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.mat
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
 SEC = re.compile(r'^\s*([壹貳參肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
-ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:、|\s+(?=\S)))')
+ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
 END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*)?$|^\s*(柒|捌|玖|拾)、')
 
 
@@ -464,6 +464,7 @@ def sides(col: str):
             rcol = (len(l) - len(t) + r.end()) if (r := re.search(r'\S\s{2,}(?=\S)', t)) else None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
+        t = re.sub(r'\s+(?:日記|序時|帳簿).*$', '', t)   # 只隔一格的「記帳簿」欄（特17-2「…用途別科目] 日記」）
         if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()) and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」   # 右側備註不要
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
             if not lab and cur and (cur[-1][-1] in '-─－—' or t[0] in '-─－—' and ind <= last + 2 and cur[-1][0] not in '-─－—'):
