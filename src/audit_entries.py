@@ -77,7 +77,14 @@ def main(root):
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem)
         seg = []
         if p.stem not in b.TABLE_FILES | b.INDENT_FILES | b.GRID_FILES | b.INLINE_FILES:   # 格線表／內嵌分錄非表格段落，不比漏行
-            b.extract(b.text_of(p), seg)
+            try:
+                b.extract(b.text_of(p), seg)
+            except Exception as e:   # 單檔轉檔／規則失敗不中斷整份稽核
+                total['讀取失敗'] += 1
+                msg = f'{type(e).__name__}: {e}'
+                print(f'## {p.name}｜⚠ 讀取失敗，跳過\n\n`{msg[:500]}`\n')
+                print(f'{p.name}｜讀取失敗：{msg[:200]}', file=sys.stderr)
+                continue
         es = by.get(name, [])
         hay = flat(''.join(e['text'] + e['ctx'] for e in es))
         # 第一個項次前是表前說明（「為應不同觀點…」），不算漏行

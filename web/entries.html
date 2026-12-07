@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>會計制度分錄釋例 — 歲計會計隨身法典</title>
+<meta name="description" content="各基金與事業會計制度的分錄釋例查詢：依交易事項、借貸科目、制度搜尋，可離線使用。">
 <meta name="theme-color" content="#f6f5f0">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -25,7 +26,7 @@
     --border-strong: #cdc8ba;
     --text: #1c1f26;
     --muted: #5f6672;
-    --faint: #868d99;
+    --faint: #656c78;
     --accent: #2b4acb;
     --accent-soft: #eaefff;
     --dr: #9a3412;
@@ -44,7 +45,7 @@
       --border-strong: #3b4559;
       --text: #e6e9ef;
       --muted: #98a2b3;
-      --faint: #6c7689;
+      --faint: #8b95a7;
       --accent: #8ba6ff;
       --accent-soft: #1e2846;
       --dr: #f0a186;
@@ -62,7 +63,7 @@
     --border-strong: #3b4559;
     --text: #e6e9ef;
     --muted: #98a2b3;
-    --faint: #6c7689;
+    --faint: #8b95a7;
     --accent: #8ba6ff;
     --accent-soft: #1e2846;
     --dr: #f0a186;
@@ -573,6 +574,7 @@
     .controls { flex-direction: column; align-items: stretch; }
     #src { width: 100%; max-width: none; min-width: 0; }
     .kbd { display: none; }
+    .filter-btn, .back-btn { padding: 7px 12px; }
     table.ent thead { display: none; }
     table.ent, table.ent tbody, table.ent tr, table.ent td, table.ent th { display: block; width: auto; }
     table.ent { background: transparent; border: 0; }
@@ -632,7 +634,7 @@
         <a href="index.html#%E5%85%B6%E4%BB%96">其他</a>
         <a href="entries.html" aria-current="page">會計制度</a>
       </nav>
-      <span id="n" class="count"></span>
+      <span id="n" class="count" role="status" aria-live="polite"></span>
     </div>
     <div class="controls">
       <div class="search-box">
@@ -647,7 +649,7 @@
   </div>
 </header>
 
-<main id="out" aria-live="polite"><p class="empty-state">資料載入中…</p></main>
+<main id="out"><p class="empty-state">資料載入中…</p></main>
 
 <footer>資料來源為各基金／事業核定會計制度分錄釋例，正式帳務處理請以核定本原文為準。</footer>
 <button id="to-top" type="button" aria-label="回到頂端" hidden>↑</button>
@@ -667,6 +669,7 @@ const CAP = 300;
 let rows = [];
 let activeKind = '';
 let activeCtx = '';
+let limit = CAP;
 
 const syncHeaderHeight = () => {
   const h = $('topbar')?.getBoundingClientRect().height;
@@ -686,7 +689,8 @@ fetch('entries.json')
     }));
     const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
     Object.keys(dates).sort().forEach(s => {
-      $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s));
+      const label = prettySrc(s).full;
+      $('src').add(new Option(dates[s] ? `${label}（${dates[s]}）` : label, s));
     });
     fromHash();
   })
@@ -701,6 +705,7 @@ function fromHash() {
   activeKind = p.get('kind') || '';
   activeCtx = p.get('ctx') || '';
   $('q-clear').hidden = !$('q').value;
+  limit = CAP;
   render();
 }
 
@@ -714,6 +719,7 @@ function go(push) {
   const h = s ? '#' + s : '';
   if (h !== location.hash) history[push ? 'pushState' : 'replaceState'](null, '', h || location.pathname + location.search);
   $('q-clear').hidden = !$('q').value;
+  limit = CAP;
   render();
 }
 addEventListener('popstate', fromHash);
@@ -744,11 +750,25 @@ function splitSrcName(s) {
   return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s];
 }
 
+// 附錄檔的檔名很長（「…一致規定附錄7交易事項分錄釋例」），顯示時縮成「（附錄7 分錄釋例）」
+function prettySrc(s) {
+  const [code, title] = splitSrcName(s);
+  const t = title.replace(/附錄(\d*)交易事項分錄釋例$/, (_, n) => `（附錄${n} 分錄釋例）`)
+    .replace(/附錄$/, '（附錄）');
+  return { code, title: t, full: [code, t].filter(Boolean).join(' ') };
+}
+
 // 將分錄欄的借／貸科目轉為可點擊反查（外觀保持純淨文字，僅 hover 淡底線）
-function formatEntry(s, hl) {
+function formatEntry(s, hl, accounts) {
+  const accSpan = (text, html) =>
+    `<span class="acc" role="button" tabindex="0" data-acc="${esc(text)}" title="點擊反查此科目" aria-label="反查科目：${esc(text)}">${html}</span>`;
   return s.split('\n').map(line => {
     const m = line.match(/^(\s*[(（]?)(借或貸|借|貸)([)）]?\s*[:：]?\s*)(\S.*)$/);
-    if (!m) return hl(line);
+    if (!m) {
+      // 不寫借貸字的制度（故宮、債務基金）：科目逐行列出，整行就是科目
+      const t = line.trim();
+      return accounts?.has(t) ? accSpan(t, hl(line)) : hl(line);
+    }
     const [, lead, lab, sep, rest] = m;
     const cls = lab === '貸' ? 'cr' : 'dr';
     // 截到右側備註欄（兩格以上空白）之前作為科目名
@@ -757,7 +777,7 @@ function formatEntry(s, hl) {
     const tail = sp > 0 ? rest.slice(sp) : '';
     const cleanAcc = accPart.replace(/\s+\S*傳票.*$/, '').replace(/\s+同左$/, '').trim();
     const accHtml = cleanAcc.length >= 2 && !/^[(（]?不[做作]/.test(cleanAcc)
-      ? `<span class="acc" data-acc="${esc(cleanAcc)}" title="點擊反查此科目">${hl(accPart)}</span>`
+      ? accSpan(cleanAcc, hl(accPart))
       : hl(accPart);
     return `${esc(lead)}<span class="${cls}">${esc(lab)}</span>${esc(sep)}${accHtml}${hl(tail)}`;
   }).join('\n');
@@ -822,7 +842,7 @@ function render() {
     return out + esc(s.slice(last));
   };
 
-  const shown = src ? hits : hits.slice(0, CAP);
+  const shown = hits.slice(0, limit);
   const grpCounts = {};
   for (const r of shown) grpCounts[r.src] = (grpCounts[r.src] || 0) + 1;
   const multiGrp = !src && Object.keys(grpCounts).length > 1;
@@ -833,13 +853,22 @@ function render() {
   </div>${filterBar}`;
 
   if (!hits.length) {
-    $('out').innerHTML = bar + '<p class="empty-state">查無符合的分錄釋例。</p>';
+    $('out').innerHTML = bar + '<p class="empty-state">查無符合的分錄釋例。<br><button type="button" class="back-btn" id="reset">清除搜尋條件</button></p>';
     return;
   }
 
-  const wide = Math.max(1, ...shown.map(r => (r.cols || []).length));
-  const extraHeads = Array.from({ length: wide - 1 }, (_, i) => `<th>${i === 0 ? '預算科目／備註' : '憑證／其他'}</th>`).join('');
-  let html = bar + `<table class="ent${wide === 1 ? ' single-col' : ''}"><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${extraHeads}</tr></thead><tbody>`;
+  const wide = Math.max(1, ...shown.map(r => (r.cols?.[0]?.trim() ? r.cols.length : 1)));
+  // 第二欄以後依實際內容命名：有的是預算科目、有的是記帳憑證、有的只是備註
+  const colName = vals => {
+    const s = vals.join(' ');
+    if (/傳\s*票/.test(s)) return '記帳憑證';
+    if (/預\s*算/.test(s)) return '預算科目';
+    if (/備\s*註|說\s*明/.test(s)) return '備註';
+    return '其他欄位';
+  };
+  const extraHeads = Array.from({ length: wide - 1 }, (_, i) =>
+    `<th scope="col">${colName(shown.map(r => r.cols?.[0]?.trim() ? (r.cols[i + 1] || '') : ''))}</th>`).join('');
+  let html = bar + `<table class="ent${wide === 1 ? ' single-col' : ''}"><thead><tr><th scope="col">項次</th><th scope="col">交易事項</th><th scope="col">會計分錄</th>${extraHeads}</tr></thead><tbody>`;
   let last = '';
   let grpIdx = -1;
   shown.forEach((r, idx) => {
@@ -849,19 +878,20 @@ function render() {
       const dateStr = r.date ? ((/^\d/.test(r.date) ? '核定 ' : '') + r.date) : '';
       const ocrStr = r.ocr ? '・掃描檔 OCR，請對照原檔' : '';
       const meta = [dateStr + ocrStr, multiGrp ? `${grpCounts[r.src]} 筆` : ''].filter(Boolean).join('・');
+      const srcLabel = prettySrc(r.src).full;
       html += `<tr class="grp" data-grp="${grpIdx}"><th colspan="${2 + wide}"><div class="grp-row">` +
         (multiGrp
-          ? `<button type="button" class="grp-toggle" data-toggle-grp="${grpIdx}" aria-expanded="true"><span class="grp-caret">▾</span><span>${esc(r.src)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span></button>` +
+          ? `<button type="button" class="grp-toggle" data-toggle-grp="${grpIdx}" aria-expanded="true"><span class="grp-caret">▾</span><span>${esc(srcLabel)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span></button>` +
             `<button type="button" class="grp-focus" data-focus-src="${esc(r.src)}">只看此制度</button>`
-          : `<span>${esc(r.src)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span>`) +
+          : `<span>${esc(srcLabel)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span>`) +
         `</div></th></tr>`;
     }
     const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
-    if (r.cols) {
+    if (r.cols?.[0]?.trim()) {
       html += `<tr data-grp-row="${grpIdx}">
         <td class="no">${esc(r.no)}</td>
         <td class="desc">${ctx}${hl(r.desc || '')}<div class="row-actions"><details class="raw"><summary>檢視原文</summary><pre>${formatEntry(r.text, hl)}</pre></details><button type="button" class="copy-btn" data-copy="${idx}">複製分錄</button></div></td>
-        <td class="entry-cell"><pre>${formatEntry(r.cols[0] || '', hl)}</pre></td>` +
+        <td class="entry-cell"><pre>${formatEntry(r.cols[0] || '', hl, new Set([...(r.dr || []), ...(r.cr || [])]))}</pre></td>` +
         Array.from({ length: wide - 1 }, (_, i) => {
           const val = r.cols[i + 1];
           return `<td class="${val ? 'extra-cell' : 'empty'}">${val ? `<pre>${formatEntry(val, hl)}</pre>` : ''}</td>`;
@@ -875,7 +905,9 @@ function render() {
     }
   });
   html += '</tbody></table>' +
-    (shown.length < hits.length ? `<p class="cap-note">目前顯示前 ${CAP} 筆，可加上關鍵字、基金別或指定會計制度縮小範圍。</p>` : '');
+    (shown.length < hits.length
+      ? `<p class="cap-note">顯示 ${shown.length.toLocaleString()}／${hits.length.toLocaleString()} 筆　<button type="button" class="back-btn" id="more">顯示更多</button></p>`
+      : '');
   $('out').innerHTML = html;
   $('out')._shown = shown;
 }
@@ -901,7 +933,7 @@ function overview() {
       if (!list.length) return '';
       return `<section class="ov-section"><h2>${label}<span>${list.length}</span></h2><table class="ov"><tbody>` +
         list.map(s => {
-          const [code, title] = splitSrcName(s);
+          const { code, title } = prettySrc(s);
           const dateTxt = by[s].date ? ((/^\d/.test(by[s].date) ? '核定 ' : '') + esc(by[s].date)) : '—';
           return `<tr>
             <td><a href="#src=${encodeURIComponent(s)}" data-src="${esc(s)}">${code ? `<span class="ov-code">${esc(code)}</span>` : ''}${esc(title)}</a>${by[s].ocr ? '<span class="ov-note">OCR</span>' : ''}</td>
@@ -929,6 +961,7 @@ $('out').addEventListener('click', e => {
   const focusSrc = e.target.closest('[data-focus-src]');
   if (focusSrc) {
     $('src').value = focusSrc.dataset.focusSrc;
+    activeKind = '';
     activeCtx = '';
     go(true);
     scrollTo(0, 0);
@@ -949,6 +982,7 @@ $('out').addEventListener('click', e => {
   if (e.target.closest('#back-ov')) {
     $('q').value = '';
     $('src').value = '';
+    activeKind = '';
     activeCtx = '';
     go(true);
     scrollTo(0, 0);
@@ -957,10 +991,24 @@ $('out').addEventListener('click', e => {
   const accEl = e.target.closest('[data-acc]');
   if (accEl) {
     $('src').value = '';
+    activeKind = '';
     activeCtx = '';
     $('q').value = `科目:${accEl.dataset.acc}`;
     go(true);
     scrollTo(0, 0);
+    return;
+  }
+  if (e.target.closest('#more')) {
+    limit += CAP;
+    render();
+    return;
+  }
+  if (e.target.closest('#reset')) {
+    $('q').value = '';
+    $('src').value = '';
+    activeKind = '';
+    activeCtx = '';
+    go(true);
     return;
   }
   const grpBtn = e.target.closest('[data-toggle-grp]');
@@ -988,7 +1036,8 @@ $('out').addEventListener('click', e => {
   if (copyBtn) {
     const r = $('out')._shown?.[Number(copyBtn.dataset.copy)];
     if (!r) return;
-    const text = [r.ctx, `${r.no} ${r.desc || ''}`.trim(), ...(r.cols || [r.text])].filter(Boolean).join('\n');
+    const head = r.src + (r.date ? `（${r.date}）` : '');
+    const text = [head, r.ctx, `${r.no} ${r.desc || ''}`.trim(), ...(r.cols || [r.text])].filter(Boolean).join('\n');
     navigator.clipboard?.writeText(text).then(() => {
       copyBtn.textContent = '已複製';
       copyBtn.classList.add('copied');
@@ -1009,12 +1058,17 @@ $('q-clear').addEventListener('click', () => {
   $('q').focus();
 });
 $('src').addEventListener('change', () => {
+  activeKind = '';
   activeCtx = '';
   go(true);
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement !== $('q') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) {
+  const acc = e.target.closest?.('[data-acc]');
+  if (acc && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    acc.click();
+  } else if (e.key === '/' && document.activeElement !== $('q') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) {
     e.preventDefault();
     $('q').focus();
     $('q').select();
@@ -1031,6 +1085,8 @@ toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 navigator.serviceWorker?.addEventListener('message', e => {
   if (e.data === 'app-updated') $('upd').hidden = false;
 });
+// 直接開啟本頁（分享連結、加入主畫面）時也註冊，才有離線快取與更新提示
+navigator.serviceWorker?.register('sw.js').catch(() => {});
 </script>
 </body>
 </html>

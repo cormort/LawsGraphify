@@ -18,7 +18,7 @@ is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.mat
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 STOP = re.compile(r'^\s*\S*帳務處理流程實例\s*$')
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
-SEC = re.compile(r'^\s*([壹貳參参肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
+SEC = re.compile(r'^\s*([壹貳參参肆伍陸柒捌玖拾][、､].{0,30}?)\s*$')   # 壹、期初類；柒～拾也可能是同一附錄的小節（中華郵政附錄五）
 ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*(?:\d+-\d+[a-z]?|[\d一二三四五六七八九十]+)\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
 END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*|附\s*件.*)?$|^\s*(柒|捌|玖|拾)、')
 
@@ -80,80 +80,6 @@ def table_entries(path: Path) -> list:
         o['cols'] = ['\n'.join(ls)] + ([r] if (r := o.pop('_rem')) else [])
         o['text'] = '\n'.join([f"{o['no']} {o['desc']}"] + o['cols'])
         o['dr'], o['cr'] = sides(o['cols'][0])
-    return out
-
-
-# 條文內嵌分錄（無「分錄釋例」表頭，直接「…其分錄如下：\n借：…\n貸：…」）
-INLINE_FILES = {'營05-1 中央存款保險股份有限公司會計制度-1071228'}
-_ITEM_IN = re.compile(r'^\s*([一二三四五六七八九十0]+、|\([一二三四五六七八九十]+\)|\d+\.(?!\d)|\(\d+\)|[A-Z]\.(?![A-Z\d]))')
-_ENT_IN = re.compile(r'^\s*(?:[(（]\d+[)）])?(?:借或貸|借|貸)\s*[:：]')
-
-
-def inline_entries(path: Path) -> list:
-    """條文內嵌分錄 → 項次列。依條／款／目／細目層級建立 ctx，切出說明與分錄。"""
-    lv = lambda no: 0 if no.endswith('、') else 3 if no.startswith('(') and no[1].isdigit() else 1 if no.startswith('(') else 2 if no[0].isdigit() else 4
-    items, cur, ctx = [], None, {}
-    for l in nfkc(text_of(path)).replace('\f', '\n').splitlines():
-        if PAGE.fullmatch(l) or re.match(r'^\s*第[一二三四五六七八九十]+[章節]\s', l):
-            continue
-        if m := _ITEM_IN.match(l):
-            no = m[1]
-            k = lv(no)
-            for j in list(ctx):
-                if j >= k:
-                    del ctx[j]
-            cur = {'no': no, 'lines': [l], 'ctx': [ctx[j] for j in sorted(ctx)]}
-            ctx[k] = cur
-            items.append(cur)
-        elif cur:
-            cur['lines'].append(l)
-
-    def ctx_label(it):
-        ls = [x.strip() for x in it['lines'] if x.strip()]
-        out = []
-        for i, x in enumerate(ls):
-            if _ENT_IN.match(x):
-                break
-            out.append(x[len(it['no']):].strip() if i == 0 and x.startswith(it['no']) else x)
-        return ''.join(out).rstrip(':：')
-
-    out = []
-    for it in items:
-        ls = [x for x in it['lines'] if x.strip()]
-        k = next((i for i, x in enumerate(ls) if _ENT_IN.match(x)), None)
-        if k is None:
-            continue
-        desc = ''.join(
-            (x.strip()[len(it['no']):].strip() if i == 0 and x.strip().startswith(it['no']) else x.strip())
-            for i, x in enumerate(ls[:k])
-        )
-        ent_ls = list(ls[k:])
-        if k == 0 and ent_ls[0].lstrip().startswith(it['no']):
-            s = ent_ls[0].lstrip()
-            ent_ls[0] = ' ' * (len(ent_ls[0]) - len(s) + len(it['no'])) + s[len(it['no']):]
-        ind = min((len(x) - len(x.lstrip()) for x in ent_ls), default=0)
-        col0 = '\n'.join(x[ind:] for x in ent_ls)
-        dr, cr, targets = [], [], []
-        for x in ent_ls:
-            t = x.strip()
-            if m := re.match(r'^(借或貸|借|貸)\s*[:：]\s*(.+)$', t):
-                targets = [dr, cr] if m[1] == '借或貸' else [dr] if m[1] == '借' else [cr]
-                for dst in targets:
-                    dst.append(m[2].strip())
-            elif t == '或' or '。' in t:
-                targets = []
-            elif targets:
-                for dst in targets:
-                    dst[-1] += t
-        out.append({
-            'no': it['no'],
-            'ctx': ' > '.join(filter(None, (ctx_label(c) for c in it['ctx']))),
-            'desc': desc,
-            'text': '\n'.join(ls),
-            'cols': [col0],
-            'dr': dr,
-            'cr': cr,
-        })
     return out
 
 
@@ -406,6 +332,25 @@ def ocr_layout(pdf: Path, page: int) -> str:
 OCR_FIX = [(r'(?m)^(\s*\d{1,2})[「|]', r'\1 '), (r'(?m)^.*第\s*\d+\s*頁\s*[,，]\s*共.*$', ''), (r'[發貧貨](?=\s*:)', '貸'), (r'傳[栗飄村標]', '傳票'), (r'[腊瞻]餘', '賸餘'), (r'[「|](?=\s*[借貸])', ' ')]
 
 
+def _doc_to_pdf(p: Path, out: Path) -> Path:
+    """Word → PDF。用私有 LibreOffice 設定檔，免預設 profile 不可寫（sandbox、無 home）時轉檔失敗。"""
+    profile = out / 'lo-profile'
+    profile.mkdir()
+    r = subprocess.run(['soffice', f'-env:UserInstallation={profile.as_uri()}', '--headless',
+                        '--convert-to', 'pdf', '--outdir', str(out), str(p)], capture_output=True, text=True)
+    pdf = out / (p.stem + '.pdf')
+    if not pdf.exists():
+        raise RuntimeError(f'LibreOffice 轉檔失敗：{p.name}\n{r.stderr.strip()[-800:]}')
+    return pdf
+
+
+def _pdftotext(p: Path) -> str:
+    r = subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True)
+    if not r.stdout.strip():
+        raise RuntimeError(f'pdftotext 沒有輸出：{p.name}\n{r.stderr.strip()[-800:]}')
+    return r.stdout
+
+
 def text_of(p: Path) -> str:
     if p.stem in OCR_PAGES:
         cache = OCR_DIR / (p.stem + '.txt')
@@ -415,13 +360,18 @@ def text_of(p: Path) -> str:
             cache.write_text('\f'.join(ocr_layout(p, n) for n in range(a, b + 1)), encoding='utf-8')
         return cache.read_text(encoding='utf-8')
     stem = p.stem
+    tmp = None
     if p.suffix != '.pdf':  # Word 表格轉純文字會一格一行，先轉 PDF 保留版面
-        out = Path(tempfile.mkdtemp())
-        subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', str(out), str(p)], capture_output=True)
-        p = out / (p.stem + '.pdf')
-    txt = subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True).stdout
+        tmp = tempfile.TemporaryDirectory(prefix='entries-conv-')
+        p = _doc_to_pdf(p, Path(tmp.name))
+    try:
+        txt = _pdftotext(p)
+    finally:
+        if tmp:
+            tmp.cleanup()
     for x, y in TEXT_FIX.get(stem, []):
-        assert x in txt, (stem, x)   # 原檔換版就要重看
+        if x not in txt:   # 原檔換版（或 LibreOffice 字型對應改變）就要重看
+            raise RuntimeError(f'{stem}：TEXT_FIX 的原文片段找不到，請重看轉出的 PDF 再修正規則')
         txt = txt.replace(x, y)
     return txt
 
@@ -472,16 +422,33 @@ def extract(txt: str, seg_out: list | None = None):
              and not re.search(r'[,，。]|如附錄|相關分錄', l)]
     # 無標題者（如藥害救濟）以表前說明「為應不同觀點…」為起點，排在真標題之後
     heads += [i for i, l in enumerate(lines) if l.strip().startswith('為應不同觀點')]
-    if not heads:
-        return []
     segs, labs = [], []
+    if not heads:
+        # 沒有「分錄釋例」標題也收：文件裡有實際分錄（借:／貸:）就從最近的項次起收，直到附錄或格式表
+        first = next((i for i, l in enumerate(lines) if re.search(r'(?:借|貸|借或貸)\s*[:：]', l)), None)
+        if first is None:
+            return []
+        start = next((i for i in range(first, max(-1, first - 60), -1) if ITEM.match(lines[i])), first)
+        seg = []
+        for l in lines[start:]:
+            if seg and (END.match(l) or FORM.match(l)):
+                break
+            seg.append(l)
+        segs.append(seg)
+        labs.append(None)
     for h in heads:
         seg = []
         lab = re.findall(r'附\s*錄\s*([一二三四五六七八九十\d]+)', ' '.join(lines[max(0, h - 2):h + 1]))
-        for l in lines[h + 1:]:
+        rest = lines[h + 1:]
+        for k, l in enumerate(rest):
             m = END.match(l)
-            if m and not (lab and m[1] == lab[-1]):   # 同一附錄的頁首重複標題不算結束
-                break
+            mark = m and (m.group(1) or m.group(3))
+            if m and not (lab and mark == lab[-1]):   # 同一附錄的頁首重複標題不算結束
+                # 附錄五裡的「柒、接受委託代辦…」是同一附錄的小節，後面確實還有分錄才繼續；
+                # 其他文件的柒～拾是正文篇章，後面沒有借貸行就照舊結束
+                sub = mark in ('柒', '捌', '玖', '拾')
+                if not (sub and lab and any(re.search(DR + '|' + CR, x) for x in rest[k + 1:k + 21])):
+                    break
             seg.append(l)
         segs.append(seg)
         labs.append(lab[-1] if lab else None)
@@ -492,7 +459,10 @@ def extract(txt: str, seg_out: list | None = None):
 
     ndr = lambda seg: sum(bool(re.search(DR, l)) for l in seg)
     # 先取第一個有「借」的段（頁首重複的標題留在段內）；沒有再取有表頭的段
-    best = next((g for g in segs if ndr(g) >= 3), None) or next((g for g in segs if len(g) > 20 and table_hdr(g)), [])
+    if heads:
+        best = next((g for g in segs if ndr(g) >= 3), None) or next((g for g in segs if len(g) > 20 and table_hdr(g)), [])
+    else:   # 無標題的備援段：即使只有一、兩筆也收
+        best = segs[0] if ndr(segs[0]) else []
     # 故宮、債務基金等以縮排表借貸、不寫「借」字
     nodr = bool(best) and table_hdr(best) and ndr(best) <= 3
     if not nodr:   # 段尾若接了別的附錄（用途別科目表等）卻沒有獨立的「附錄X」行：截到最後一個借貸行後
@@ -520,13 +490,13 @@ def extract(txt: str, seg_out: list | None = None):
             continue
         if (m := END.match(l)) and own and m[1] == own:   # 頁首重複的「附錄五」不是段尾
             continue
+        if sm := SEC.match(l):          # 壹、期初類；附錄五的柒～拾也是小節標題
+            ctx = [('SEC', -1, sm[1].strip())]
+            continue
         if STOP.match(l) and items:   # 作15-1 分錄釋例後的「補助類型交易事項帳務處理流程實例」：日期式範例表，不是例次
             break
         if FORM.match(l) or (END.match(l) and items):   # 「格式 5」「附錄 4 會計簿籍之格式」：後面是表格範例，丟到下個項次為止
             cur = None
-            continue
-        if sm := SEC.match(l):          # 壹、期初類 → 最上層標題
-            ctx = [('SEC', -1, sm[1].strip())]
             continue
         m = ITEM.match(l)
         # 「(1)支領時   貸:銀行存款」：標號落在上一筆的貸方行上，仍屬上一筆（否則貸方會被切走）
@@ -728,6 +698,8 @@ def split_cols(text: str, no: str, cuts=None):
         while seg and not seg[-1].strip(): seg.pop()
         ind = min((len(x) - len(x.lstrip()) for x in seg if x.strip()), default=0)
         cols.append('\n'.join(x[ind:] for x in seg))
+    if not cols[0].strip():   # 欄界對不上這一列（故宮少數列）：不要輸出空白分錄欄，退回原文
+        return None
     out = {'desc': desc, 'cols': cols}
     if pos:
         dr, cr = sides(cols[0])
@@ -779,6 +751,10 @@ def clean_desc(rows):
             for k in ('dr', 'cr'):
                 if e.get(k):
                     e[k] = [x for x in e[k] if x != '組織與']
+            edge = re.compile(r'(?m)^[ \t]*組織與[ \t]*\n?')
+            e['text'] = edge.sub('', e['text'])
+            if e.get('cols'):
+                e['cols'] = [edge.sub('', c) for c in e['cols']]
         if e.get("ctx"):   # 上層標題同樣去字間空白（特12-1「購 置 或 建 造 -分次驗收」）
             # 帶自身分錄的母項當上層標題時連分錄一起進來（「購置土地○1 預先支付土地款時:貸:銀行存款」）：截到子項標記或借貸前
             e["ctx"] = ' > '.join(re.split(r'○|①|\(1\)|[借貸]:', x)[0].rstrip(':：') or x if re.search(r'[借貸]:', x) else x for x in e["ctx"].split(' > '))
@@ -941,7 +917,7 @@ def apply_overrides(rows):
     for o in OVERRIDES:
         hit = [e for e in rows if e['src'].startswith(o['src']) and e['no'] == o['no'] and re.sub(r'\s', '', e['text']).startswith(o['key']) and o.get('inctx', '') in e['ctx']]   # inctx：同文同號時以上層標題區分
         assert len(hit) == 1, (o['src'], o['no'], o['key'], len(hit))   # 原文改版就找不到，要重看
-        hit[0].update({k: v for k, v in o.items() if k in ('desc', 'ctx', 'dr', 'cr')})
+        hit[0].update({k: v for k, v in o.items() if k in ('desc', 'ctx', 'cols', 'dr', 'cr')})
         if 'newno' in o: hit[0]['no'] = o['newno']
 
 
