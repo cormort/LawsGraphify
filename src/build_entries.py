@@ -553,6 +553,30 @@ def doc_date(stem: str) -> str:
     return '提主計會議版' if '提主計會議' in stem else ''
 
 
+VOU = r'(?:收入|支出|轉帳|收支|分錄)\s*(?:說\s*明)?\s*傳\s*票'   # 記帳憑證欄字樣
+
+
+def clean_desc(rows):
+    """說明欄混入的記帳憑證欄字樣（「收到利息 收入傳票」）去掉。"""
+    for e in rows:
+        if e.get('desc'):
+            e['desc'] = re.sub(r'\s{2,}', ' ', re.sub(VOU, ' ', e['desc'])).strip()
+
+
+# 全名從未完整出現的折行科目：相鄰兩段經人工（agy 判讀＋覆核）確認應接回
+WRAP_PAIRS = {tuple(l.split('\t')) for l in (Path(__file__).parent / 'wrap_pairs.tsv').read_text(encoding='utf-8').splitlines() if l}
+
+
+# 作業基金標準科目簡表（收支餘絀表、平衡表、用途別科目名稱；取自 accounting-report-validator）
+STD = set(json.loads((Path(__file__).parent / 'std_accounts.json').read_text(encoding='utf-8')))
+
+
+def std_wrap(a: str, b: str) -> bool:
+    """a 末段＋b 首段才是標準科目名（「…-不動」「產、廠房及設備折舊」）。"""
+    x, y = re.split(r'[-─－—]', a)[-1], re.split(r'[-─－—]', b)[0]
+    return x + y in STD and x not in STD and y not in STD
+
+
 def join_wraps(rows):
     """折行斷成兩個的科目（「累計折舊-土地改良」「物」）：接起來的全名在別筆出現過才接。
     ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
@@ -565,7 +589,7 @@ def join_wraps(rows):
                 i = 0
                 while i < len(L) - 1:
                     j = L[i] + L[i + 1]
-                    if k[j] and k[L[i]] <= 3 * k[j]:
+                    if k[j] and k[L[i]] <= 3 * k[j] or (L[i], L[i + 1]) in WRAP_PAIRS or std_wrap(L[i], L[i + 1]):
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
@@ -587,7 +611,7 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
-    join_wraps(rows)
+    join_wraps(rows); clean_desc(rows)
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
@@ -595,6 +619,8 @@ def main(root):
 
 if __name__ == '__main__':
     t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
+    u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息 收到'
+    assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
     join_wraps(t); assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
