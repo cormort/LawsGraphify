@@ -69,6 +69,7 @@ def table_entries(path: Path) -> list:
     for o in out:   # 借行頂格、貸行縮 2、續行再縮 2，與文字版面那邊的呈現一致
         ls, side = [], None
         for l in o.pop('_ent').split('\n'):
+            l = re.sub(r'^貨(?=\s*[:：])', '貸', l)   # 原檔錯字「貨:應付保管款」（作06-1 未兌現支票）
             if re.match(DR, l): side, ind = 'd', ''
             elif re.match(CR, l): side, ind = 'c', '  '
             else: ind = {'d': '  ', 'c': '    '}.get(side, '')
@@ -178,11 +179,24 @@ def text_of(p: Path) -> str:
             OCR_DIR.mkdir(parents=True, exist_ok=True)
             cache.write_text('\f'.join(ocr_layout(p, n) for n in range(a, b + 1)), encoding='utf-8')
         return cache.read_text(encoding='utf-8')
+    stem = p.stem
     if p.suffix != '.pdf':  # Word 表格轉純文字會一格一行，先轉 PDF 保留版面
         out = Path(tempfile.mkdtemp())
         subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', str(out), str(p)], capture_output=True)
         p = out / (p.stem + '.pdf')
-    return subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True).stdout
+    txt = subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True).stdout
+    for x, y in TEXT_FIX.get(stem, []):
+        assert x in txt, (stem, x)   # 原檔換版就要重看
+        txt = txt.replace(x, y)
+    return txt
+
+
+# LibreOffice 轉 PDF 時少數行的中文字沒畫出來（只剩「─ XX」），依 Word 原檔 document.xml 補回
+TEXT_FIX = {'作15-1 原住民族綜合發展基金會計制度，提主計會議': [
+    ('借：XX 成本(費用)\n                                         ─ XX\n                                                ─\n',
+     '借：XX 成本(費用)\n                                           貸：備抵呆帳─應收 XX\n                                               備抵呆帳─催收款項\n'),
+    ('借：備抵呆帳─應收 XX\n                                            ─\n',
+     '借：備抵呆帳─應收 XX\n                                             備抵呆帳─催收款項\n')]}
 
 
 # Word 符號字型的私用區碼：Wingdings 0x81–0x8A、Wingdings 2 0x6A–0x73 都是 ①–⑩；0x20 是空白。不轉的話網頁顯示成方塊
@@ -256,6 +270,10 @@ def extract(txt: str, seg_out: list | None = None):
         m = ITEM.match(l)
         # 「(1)支領時   貸:銀行存款」：標號落在上一筆的貸方行上，仍屬上一筆（否則貸方會被切走）
         if m and cur and re.search(CR, l) and not re.search(DR, l) \
+                and any(re.search(DR, x) for x in cur['lines']) and not any(re.search(CR, x) for x in cur['lines']):
+            m = None
+        # 「6   借 金融監督管理收入」：置中的例次落在子項（1）借方各行中間，本行只有借方 → 仍屬子項（特15-1）
+        if m and cur and re.match(r'\s*(' + DR + ')', l[m.end():]) and mark_type(re.sub(r'\s', '', m[1])) != mark_type(cur['no']) \
                 and any(re.search(DR, x) for x in cur['lines']) and not any(re.search(CR, x) for x in cur['lines']):
             m = None
         if m:
