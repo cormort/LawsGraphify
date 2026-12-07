@@ -25,6 +25,59 @@ END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、
 OCR_PAGES = {'作02-2 實施平均地權基金會計制度-1120104': (134, 149)}
 OCR_DIR = Path(__file__).resolve().parent.parent / 'data/ocr'
 
+# 例次垂直置中、列間無空行的格線表：文字版面切不出項次，改用 pdfplumber 依格線取儲存格
+# （需 pdfplumber：uv run --with pdfplumber python3 src/build_entries.py …）
+TABLE_FILES = {'作06-1 科技產業園區作業基金會計制度-提主計會議', '作06-1 產業園區開發管理基金會計制度-提主計會議'}
+
+
+def table_entries(path: Path) -> list:
+    """格線表 → 項次列。表頭列「例次｜交易事項｜帳務處理｜…｜備註」；合併儲存格（None）是大類標題，作 ctx；
+    無例次的列是跨頁續列，併回上一筆；表格欄數改變即段落結束。金額欄（XXX）不收。"""
+    import pdfplumber
+    nf = lambda s: unicodedata.normalize('NFKC', s or '').strip()
+    out, ctx, col, ncol, started = [], '', None, 0, False
+    with pdfplumber.open(path) as pdf:
+        for pg in pdf.pages:
+            if not started:
+                t = nf(pg.extract_text())
+                if not ('分錄釋例' in t and '例次' in t):
+                    continue
+                started = True
+            tabs = pg.extract_tables()
+            if not tabs or (col and len(tabs[0][0]) != ncol):
+                break
+            for raw in tabs[0]:
+                row = [nf(c) for c in raw]
+                if row[0] == '例次':
+                    ncol = len(row)
+                    col = {k: i for i, h in enumerate(row) for k in ('交易事項', '帳務處理', '會計分錄', '備註') if k in h.replace('\n', '')}
+                    col['ent'] = col.get('帳務處理', col.get('會計分錄'))
+                    continue
+                if col is None or not any(row):
+                    continue
+                no, desc, ent = row[0].replace('\n', ''), row[col['交易事項']].replace('\n', ''), row[col['ent']]
+                rem = row[col['備註']].replace('\n', '') if '備註' in col else ''
+                if raw[col['ent']] is None or (no and not ent):   # 一、國庫與基金間之撥充與解繳事項
+                    ctx = desc or ctx   # 「十二」被拆成數列，空列不覆蓋
+                    continue
+                if not no and out:                                   # 跨頁續列
+                    o = out[-1]
+                    o['desc'] += desc; o['_ent'] += '\n' + ent if ent else ''; o['_rem'] += rem
+                    continue
+                out.append({'no': no, 'ctx': ctx, 'desc': desc, '_ent': ent, '_rem': rem})
+    for o in out:   # 借行頂格、貸行縮 2、續行再縮 2，與文字版面那邊的呈現一致
+        ls, side = [], None
+        for l in o.pop('_ent').split('\n'):
+            if re.match(DR, l): side, ind = 'd', ''
+            elif re.match(CR, l): side, ind = 'c', '  '
+            else: ind = {'d': '  ', 'c': '    '}.get(side, '')
+            ls.append(ind + l)
+        o['cols'] = ['\n'.join(ls)] + ([r] if (r := o.pop('_rem')) else [])
+        o['text'] = '\n'.join([f"{o['no']} {o['desc']}"] + o['cols'])
+        o['dr'], o['cr'] = sides(o['cols'][0])
+    return out
+
+
 
 def ocr_layout(pdf: Path, page: int) -> str:
     """tesseract TSV → 依 x 座標排回 pdftotext -layout 式的等寬版面（一個中文字一格）。"""
@@ -274,7 +327,7 @@ def main(root):
             continue
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
         date = doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name)
-        its = extract(text_of(p))
+        its = table_entries(p) if p.stem in TABLE_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(

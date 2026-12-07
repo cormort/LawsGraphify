@@ -13,7 +13,7 @@ description: LawsGraphify（~/Dev/Personal/LawsGraphify）「會計制度」分�
 
 ```bash
 cd ~/Dev/Personal/LawsGraphify
-python3 src/build_entries.py '<會計制度(全) 資料夾>' 2>&1 | sort -n > /tmp/counts.txt   # 每檔筆數
+uv run --with pdfplumber python3 src/build_entries.py '<會計制度(全) 資料夾>' 2>&1 | sort -n > /tmp/counts.txt   # 每檔筆數
 ```
 
 - 約 10 分鐘：OneDrive 檔案是雲端佔位檔，第一次讀會下載。要在背景跑（`run_in_background`），別重開第二份。
@@ -23,7 +23,7 @@ python3 src/build_entries.py '<會計制度(全) 資料夾>' 2>&1 | sort -n > /t
 ## 稽核（逐制度比對原檔）
 
 ```bash
-python3 src/audit_entries.py '<會計制度(全) 資料夾>' > /tmp/audit.md 2>/tmp/audit.err   # err：每檔「筆數 問題數」
+uv run --with pdfplumber python3 src/audit_entries.py '<會計制度(全) 資料夾>' > /tmp/audit.md 2>/tmp/audit.err   # err：每檔「筆數 問題數」
 ```
 對每個制度重抽分錄釋例段，列出：**漏行**（段內有字的行不在任何一筆的 text／ctx，已排除頁碼、表頭、表前說明、段標題）、
 **未拆欄**、**缺貸方／缺借方**（有一側沒另一側，多半是項次切錯或欄切錯）、**過長**（≥40 行，多半併進了後面的附錄）。
@@ -82,6 +82,7 @@ python3 -c "import sys;sys.path.insert(0,'src');import build_entries as b;exec(o
 
 先確認是真的掃描：`pdftotext` 幾乎無字、`pdffonts` 無字型才算。很多「0 筆」其實是規則問題（標題寫法不同、無借貸字），不是掃描檔，先查規則。
 
+- **格線表、例次垂直置中、列間無空行**（作06-1 兩個產業園區）：文字版面切不出項次（借行跑到上一筆），改在 `TABLE_FILES` 登記檔名 stem，由 `table_entries()` 用 pdfplumber 依格線取儲存格。驗證：表格版與文字版段落的「借:」「貸:」行數必須相等。稽核對這些檔不比漏行。
 - 在 `OCR_PAGES` 登記 `{檔名stem: (起頁, 迄頁)}`（PDF 實體頁碼，不是印刷頁碼）。找頁：OCR 目錄頁看「附錄X 分錄釋例 …頁碼」，再推算 PDF 頁的位移。
 - `ocr_layout`：`pdftoppm -r 250 -gray` → `tesseract -l chi_tra --psm 6 tsv`，依 x 座標除以中位字寬排回等寬版面，讓拆欄規則照用。
   丟掉最左側（<5 格）非數字的印章／直書雜訊；去掉中文字間的單一空白；`OCR_FIX` 修常見誤認（貸→發／貧／貨、傳票→傳栗／飄、賸→腊、項次後的表格框線「「|」）；刪「第 N 頁，共 M 頁」頁尾。
