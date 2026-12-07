@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>會計制度分錄釋例查詢</title>
+<style>
+  body { font-family: system-ui, "PingFang TC", sans-serif; margin: 0 auto; max-width: 1100px; padding: 1rem; color: #222; background: #fafaf7; }
+  header { position: sticky; top: 0; background: #fafaf7; padding-bottom: .5rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  h1 { font-size: 1.2rem; margin: 0 1rem 0 0; }
+  input, select { font-size: 1rem; padding: .4rem .6rem; border: 1px solid #bbb; border-radius: 6px; }
+  #q { flex: 1; min-width: 14rem; }
+  #n { color: #666; font-size: .9rem; }
+  article { background: #fff; border: 1px solid #e3e3dc; border-radius: 8px; margin: .6rem 0; padding: .5rem .8rem; }
+  .meta { font-size: .85rem; color: #666; }
+  .meta b { color: #234; }
+  pre { margin: .4rem 0 0; overflow-x: auto; font-family: "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace; font-size: .85rem; line-height: 1.45; }
+  mark { background: #ffe58a; }
+  @media (prefers-color-scheme: dark) {
+    body, header { background: #1b1b1a; color: #ddd; } article { background: #242423; border-color: #3a3a38; }
+    input, select { background: #2a2a29; color: #ddd; border-color: #555; } mark { background: #7a5f00; color: #fff; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="index.html" style="text-decoration:none">📖</a> 會計制度分錄釋例</h1>
+  <input id="q" type="search" placeholder="關鍵字（空白分隔＝且），如：應收股利 備供出售" autofocus aria-label="關鍵字">
+  <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
+  <span id="n"></span>
+</header>
+<main id="out"></main>
+<script>
+// ponytail: 全部載入後線性掃描（~4.8k 筆、2MB），夠快就不建索引
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+// PDF 版面會把科目斷行，比對時去掉空白
+const flat = s => s.replace(/\s+/g, '');
+let rows = [];
+
+fetch('entries.json').then(r => r.json()).then(data => {
+  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text) }));
+  [...new Set(rows.map(r => r.src))].sort().forEach(s => $('src').add(new Option(s, s)));
+  const p = new URLSearchParams(location.hash.slice(1));
+  $('q').value = p.get('q') || ''; $('src').value = p.get('src') || '';
+  render();
+});
+
+function render() {
+  const terms = $('q').value.trim().split(/\s+/).filter(Boolean).map(flat);
+  const src = $('src').value;
+  location.replace('#' + new URLSearchParams({ q: $('q').value, src }));
+  const hits = rows.filter(r => (!src || r.src === src) && terms.every(t => r.hay.includes(t)));
+  $('n').textContent = `${hits.length} 筆`;
+  const re = terms.length && new RegExp(terms.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g');
+  const hl = s => re ? esc(s).replace(re, m => `<mark>${m}</mark>`) : esc(s);
+  $('out').innerHTML = hits.slice(0, 300).map(r => `<article>
+    <div class="meta"><b>${esc(r.src)}</b>${r.ctx ? ' · ' + hl(r.ctx) : ''} · ${esc(r.no)}</div>
+    <pre>${hl(r.text)}</pre></article>`).join('') +
+    (hits.length > 300 ? '<p class="meta">僅顯示前 300 筆，請加關鍵字縮小範圍。</p>' : '');
+}
+let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 150); });
+$('src').addEventListener('change', render);
+</script>
+</body>
+</html>
