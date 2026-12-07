@@ -19,7 +19,7 @@ PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119�
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
 SEC = re.compile(r'^\s*([壹貳參参肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
 ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*(?:\d+-\d+[a-z]?|[\d一二三四五六七八九十]+)\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
-END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*)?$|^\s*(柒|捌|玖|拾)、')
+END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*|附\s*件.*)?$|^\s*(柒|捌|玖|拾)、')
 
 
 # 掃描檔：只 OCR 分錄釋例那幾頁（PDF 頁碼），結果快取在 data/ocr/，重建時不必再跑
@@ -755,6 +755,7 @@ if __name__ == '__main__':
     t.append({'cr': ['設備(資產', '明細科目)'], 'x': ['資產[購置', '機械/', '設備]'], 'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊' and t[-1]['cr'] == ['設備(資產明細科目)'], t[-1]
     t.append({'dr': ['資產[購置', '機械/', '設備]', '存入保證金註']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]', '存入保證金'], t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
+    assert END.match('附錄六附件') and not END.match('   如附錄五附件)')
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r

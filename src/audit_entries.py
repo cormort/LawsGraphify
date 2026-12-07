@@ -64,6 +64,12 @@ def main(root):
         # 第一個項次前是表前說明（「為應不同觀點…」），不算漏行
         first = next((i for i, l in enumerate(seg) if b.ITEM.match(l)), len(seg))
         seg = seg[first:]
+        keep, skip = [], False   # 段內「附錄六附件」之後到下個項次是附件表格，build 也丟掉
+        for l in seg:
+            skip = (skip or bool(b.END.match(l) or b.FORM.match(l))) and not b.ITEM.match(l)
+            if not skip:
+                keep.append(l)
+        seg = keep
         lost = [l.strip() for l in seg if l.strip() and not b.PAGE.fullmatch(l)
                 and not b.is_hdr(l) and not b.SEC.match(l) and not b.HEAD.search(l)
                 and not all(flat(x).lstrip('.、．') in hay for x in re.split(r'\s{2,}', b.ITEM.sub('', l)) if x.strip())]   # 上層標題存在 ctx（不含標號）；借行移給子項時同一行拆在兩筆，逐欄比
