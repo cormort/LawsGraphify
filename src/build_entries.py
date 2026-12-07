@@ -293,6 +293,14 @@ nfkc = lambda s: re.sub(r'[^\u2460-\u24ff]+', lambda m: unicodedata.normalize('N
 def extract(txt: str, seg_out: list | None = None):
     """seg_out：給稽核用，放入選中的分錄釋例段原始行。"""
     lines = nfkc(txt).replace('\f', '\n').splitlines()  # PDF 常用 CJK 相容字
+    # 最左欄直書類別「一、收 / 入類」「四、/其他/類」（特12-1、特14-1）：抹成空白，讓後面的例次當項次
+    # ponytail: 類別名稱不進 ctx；要分類查詢時再補
+    cat = -99
+    for i, l in enumerate(lines):
+        if m := re.match(r'\s?[一二三四五六七八九十]+、[\u4e00-\u9fff]{0,3}(?=\s+(?:\d{1,3}\s|[(（]))', l):
+            lines[i], cat = ' ' * m.end() + l[m.end():], i
+        elif i - cat <= 8 and (m := re.match(r'\s?[\u4e00-\u9fff]{1,3}(?=\s{2,}\S|\s*$)', l)):
+            lines[i] = ' ' * m.end() + l[m.end():]
     # 標題是短行；排除本文「…格式、會計科目及交易事項分錄釋例，如為…」之類提及
     heads = [i for i, l in enumerate(lines) if HEAD.search(l) and len(l.strip()) <= 40
              and not re.search(r'[,，。]|如附錄|相關分錄', l)]
