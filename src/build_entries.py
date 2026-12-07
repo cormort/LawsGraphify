@@ -611,7 +611,10 @@ def clean_desc(rows):
             # 右欄的圈號夾入說明（作08-2「…相 ②關費用」）：前面已出現過的圈號、前有空白者才去
             d = re.sub(r'(?<=[\u4e00-\u9fff、，,])\s+([\u2460-\u2473])(?=[\u4e00-\u9fff(（])', lambda m: '' if m[1] in d[:m.start()] else m[0], d)
             d = re.sub(r'(?<=[\u4e00-\u9fff])使$', '', d.rstrip())   # 直書表頭「使用會計科目」殘字（特04-1）
-            e['desc'] = re.sub(CATW, '', re.sub(r'\s{2,}', ' ', d).strip())
+            d = re.sub(r'\s{2,}', ' ', d).strip()
+            # 分散對齊或折行留下的字間空白（「每 月 及 年 度」）：中文不留空白，查詢才找得到
+            d = re.sub(r'(?<=[\u4e00-\u9fff、，,。:：;；()（）「」]) (?=[\u4e00-\u9fff、，,。:：;；()（）「」])', '', d)
+            e['desc'] = re.sub(CATW, '', d)
 
 
 # 全名從未完整出現的折行科目：相鄰兩段經人工（agy 判讀＋覆核）確認應接回
@@ -748,7 +751,7 @@ def main(root):
 
 if __name__ == '__main__':
     t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
-    u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息 收到'
+    u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息收到'
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
     w = [{'desc': '退還保留款(', 'cols': ['品)或保固金(品)\n借:銀行存款']}]; lift_desc(w); assert w[0]['desc'] == '退還保留款(品)或保固金(品)' and w[0]['cols'][0] == '借:銀行存款', w
@@ -776,6 +779,7 @@ if __name__ == '__main__':
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
     u = [{'no': '7', 'desc': '購置固定資7 產、7 無形6月7日', 'src': ''}, {'no': '(6)', 'desc': '②委辦相 ②關費用調 (6)撥使', 'src': ''}, {'no': '1', 'desc': '上述結案支出類 或現轉 註:交易事項所使用之會計科目,應依實際。 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產、無形6月7日', '②委辦相關費用調撥', '上述結案'], u
+    u = [{'no': '1', 'desc': '每 月 及 年 度 BOT 之 X'}]; clean_desc(u); assert u[0]['desc'] == '每月及年度 BOT 之 X', u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])
