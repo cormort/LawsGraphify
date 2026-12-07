@@ -33,7 +33,7 @@ def invariants(rows):
             cs = [flat(re.sub(r'\S*傳票|\s簿(?=\s|$)', '', c, flags=re.M)) for c in r.get('cols', [])]
             # 兩欄科目交錯時折行只在欄內連續；右欄字插在折行之間時（「…[利息收入」「帳」「]」）逐段比
             if flat(x) not in t and not any(flat(x) in c for c in cs) \
-                    and not all(any(flat(p) in c for c in cs) for p in re.split(r'(?=[\]\-─－—])', x) if p.strip()):
+                    and not any(all(any(flat(p) in c for c in cs) for p in (x[:k], x[k:])) for k in range(1, len(x))):   # 折行接回：拆成兩段各在原文
                 bad.append((r['src'], r['no'], f'科目不在原文：{x}'))
     return bad
 

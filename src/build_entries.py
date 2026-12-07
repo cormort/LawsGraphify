@@ -471,10 +471,12 @@ def sides(col: str):
         if '分錄' in t or re.match(r'[(（]?不[做作]', t) or t.endswith((':', '：')):   # 「署本部:」「每月底或年終調整:」是步驟標題   # 說明文字（「不做評價分錄」「普通事故給付組分錄」）不是科目
             last = -99   # 其後的「-非流動」不可接到更前面的科目
             continue
-        if t in ('備', '註', '備註'):   # 直書的欄名「備註」被切成單字
+        t = re.sub(r'\s+同左$', '', t)   # 只隔一格的預算欄「同左」（特07-1）
+        if t in ('備', '註', '備註') or re.fullmatch(r'[簿帳○.。\u2460-\u24ff]', t):   # 直書欄名「備註」、帳簿欄單字、圈號殘片
             continue
         if cur is not None and t and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
+            # ponytail: 單一字折行字尾（「…-XX-小」「猪」）不接回：與他欄直書字無法以位置區分，接錯比斷開更糟
             if not lab and cur and (t[0] == ']' or cur[-1][-1] in '-─－—' or t[0] in '-─－—' and ind <= last + 2 and cur[-1][0] not in '-─－—'):
                 cur[-1] += t
             else:
