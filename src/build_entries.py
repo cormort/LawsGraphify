@@ -17,7 +17,7 @@ HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
-SEC = re.compile(r'^\s*([壹貳參肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
+SEC = re.compile(r'^\s*([壹貳參参肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
 ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*(?:\d+-\d+[a-z]?|[\d一二三四五六七八九十]+)\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
 END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*)?$|^\s*(柒|捌|玖|拾)、')
 
@@ -596,7 +596,8 @@ def clean_desc(rows):
     for e in rows:
         if e.get('desc'):
             d = re.sub(VOU2, ' ', re.sub(VOU, ' ', e['desc']))
-            d = re.sub(r'[(（]\d[)）](?:會計|預算)科目', ' ', d)   # 特05-1 分錄欄小標落在說明欄
+            d = re.sub(r'[(（]\d[)）](?:會計|預算)科目', ' ', d)
+            d = re.sub(r'\s(?:收入|支出|轉帳)傳(?!\s*票)|\s票$', ' ', d) if '票' in e.get('text', '') else d   # 直書憑證欄斷在說明折行間（特09-1「審 轉帳傳定…。 票」）   # 特05-1 分錄欄小標落在說明欄
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
             if e.get('no', '').isdigit():   # 例次落在說明折行中間（特03-3「購置固定資7 產」）
@@ -637,6 +638,20 @@ def fill_unlabeled(rows):
             k = next((i for i, n in enumerate(ind) if n > ind[0]), 0)
             if k and all(n > ind[0] for n in ind[k:]):
                 e['dr'], e['cr'] = [l.strip() for l in ls[:k]], [l.strip() for l in ls[k:]]
+
+
+def lift_desc(rows):
+    """說明折行落在分錄欄（「…履約保證金(」「品)或保固期滿…」在借字欄位上）：分錄欄首個借貸行之前、與借貸行對齊的行歸說明。"""
+    for e in rows:
+        c = e.get('cols')
+        if not (c and e.get('desc')):
+            continue
+        ls = c[0].split('\n')
+        k = next((i for i, l in enumerate(ls) if re.search(DR + '|' + CR, l)), 0)
+        ind = len(ls[k]) - len(ls[k].lstrip()) if k else 0
+        if k and all(l.strip() and abs(len(l) - len(l.lstrip()) - ind) <= 2 and not re.search(DR + '|' + CR, l)
+                     and not re.fullmatch(r'[(（]?[\d一二三四五六七八九十]+[)）.、]?', l.strip()) for l in ls[:k]):   # 分錄欄重複的例次「(4)」不是說明
+            e['desc'] += ''.join(l.strip() for l in ls[:k]); c[0] = '\n'.join(ls[k:])
 
 
 def fold_parents(rows):
@@ -704,7 +719,7 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
-    fill_unlabeled(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
+    fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
@@ -716,6 +731,7 @@ if __name__ == '__main__':
     u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息 收到'
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
+    w = [{'desc': '退還保留款(', 'cols': ['品)或保固金(品)\n借:銀行存款']}]; lift_desc(w); assert w[0]['desc'] == '退還保留款(品)或保固金(品)' and w[0]['cols'][0] == '借:銀行存款', w
     t.append({'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊', t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
