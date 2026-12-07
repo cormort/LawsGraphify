@@ -605,8 +605,12 @@ def clean_desc(rows):
             d = re.sub(r'\s(?:收入|支出|轉帳)傳(?!\s*票)|\s票$|\s票(?![據券])(?=[\u4e00-\u9fff])', ' ', d) if '票' in e.get('text', '') else d   # 直書憑證欄斷在說明折行間（特09-1「審 轉帳傳定…。 票」）   # 特05-1 分錄欄小標落在說明欄
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
-            if e.get('no', '').isdigit():   # 例次落在說明折行中間（特03-3「購置固定資7 產」）
-                d = re.sub(r'(?<=[\u4e00-\u9fff、，,])\s*' + e['no'] + r'\s+(?=[\u4e00-\u9fff])', '', d)
+            if e.get('no'):   # 例次落在說明折行中間（特03-3「購置固定資7 產」、作08-1「資產調 (6)撥」）
+                d = re.sub(r'(?<=[\u4e00-\u9fff、，,])\s*' + re.escape(e['no']) + r'\s+(?=[\u4e00-\u9fff])' if e['no'].isdigit()
+                           else r'(?<=[\u4e00-\u9fff、，,])\s+' + re.escape(e['no']) + r'(?=[\u4e00-\u9fff])', '', d)
+            # 右欄的圈號夾入說明（作08-2「…相 ②關費用」）：前面已出現過的圈號、前有空白者才去
+            d = re.sub(r'(?<=[\u4e00-\u9fff、，,])\s+([\u2460-\u2473])(?=[\u4e00-\u9fff(（])', lambda m: '' if m[1] in d[:m.start()] else m[0], d)
+            d = re.sub(r'(?<=[\u4e00-\u9fff])使$', '', d.rstrip())   # 直書表頭「使用會計科目」殘字（特04-1）
             e['desc'] = re.sub(CATW, '', re.sub(r'\s{2,}', ' ', d).strip())
 
 
@@ -709,6 +713,10 @@ def join_wraps(rows):
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
+            for e in rows:   # 直書表頭「使用會計科目」的單字（特04-1）
+                for s in ('dr', 'cr'):
+                    if e.get(s):
+                        e[s] = [x for x in e[s] if x not in ('使', '用', '使用')]
             for e in rows:   # 上標註記「註」黏在科目尾（特05-1「固定資產註」）：去掉後是別筆出現過的科目才去
                 for s in ('dr', 'cr'):
                     if e.get(s):
@@ -766,7 +774,7 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
-    u = [{'no': '7', 'desc': '購置固定資7 產、7 無形', 'src': ''}, {'no': '1', 'desc': '上述結案支出類 或現轉 註:交易事項所使用之會計科目,應依實際。 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產、無形', '上述結案'], u
+    u = [{'no': '7', 'desc': '購置固定資7 產、7 無形6月7日', 'src': ''}, {'no': '(6)', 'desc': '②委辦相 ②關費用調 (6)撥使', 'src': ''}, {'no': '1', 'desc': '上述結案支出類 或現轉 註:交易事項所使用之會計科目,應依實際。 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產、無形6月7日', '②委辦相關費用調撥', '上述結案'], u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])
