@@ -29,7 +29,8 @@ OCR_DIR = Path(__file__).resolve().parent.parent / 'data/ocr'
 # 例次垂直置中、列間無空行的格線表：文字版面切不出項次，改用 pdfplumber 依格線取儲存格
 # （需 pdfplumber：uv run --with pdfplumber python3 src/build_entries.py …）
 TABLE_FILES = {'作06-1 科技產業園區作業基金會計制度-提主計會議', '作06-1 產業園區開發管理基金會計制度-提主計會議',
-               '作12-2 管制藥品製藥工廠作業基金會計制度-1070712'}
+               '作12-2 管制藥品製藥工廠作業基金會計制度-1070712',
+               '作10-2 農田水利事業作業基金會計制度'}   # 例次置中於合併儲存格
 
 
 def table_entries(path: Path) -> list:
