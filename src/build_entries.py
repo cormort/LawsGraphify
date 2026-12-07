@@ -13,7 +13,7 @@ DR = r'[(（]借[)）]|借\s*(?:[:：]|\.\.)|(?<!\S)借\s+(?=\S)'
 # 貸方前不可緊接中文字：原住民基金辦法的「應不予核貸:」曾被當成貸方行（借方不限，OCR 常把說明黏到「借:」前）
 CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*(?:[:：]|\.\.)|(?<!\S)貸\s+(?=\S)'
 # 每頁重複的表頭（「交易事項 會計分錄 記帳憑證」「會計科目 預算科目」…）；單獨的「科目」常是科目名稱斷行，保留
-HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登入帳簿|日記帳|記帳|預算科目及|交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
+HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登入帳簿|日記帳|記帳|預算科目及|交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計項目|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
 STOP = re.compile(r'^\s*\S*帳務處理流程實例\s*$')
@@ -746,7 +746,7 @@ OVERRIDES = json.loads((Path(__file__).parent / 'overrides.json').read_text(enco
 def apply_overrides(rows):
     """版面無法以規則處理的少數例次（備註欄只隔一格又折行）：依原文人工校正的欄位。key 為該筆原文去空白的開頭。"""
     for o in OVERRIDES:
-        hit = [e for e in rows if e['src'].startswith(o['src']) and e['no'] == o['no'] and re.sub(r'\s', '', e['text']).startswith(o['key'])]
+        hit = [e for e in rows if e['src'].startswith(o['src']) and e['no'] == o['no'] and re.sub(r'\s', '', e['text']).startswith(o['key']) and o.get('inctx', '') in e['ctx']]   # inctx：同文同號時以上層標題區分
         assert len(hit) == 1, (o['src'], o['no'], o['key'], len(hit))   # 原文改版就找不到，要重看
         hit[0].update({k: v for k, v in o.items() if k in ('desc', 'ctx', 'dr', 'cr')})
         if 'newno' in o: hit[0]['no'] = o['newno']
@@ -783,7 +783,7 @@ if __name__ == '__main__':
     t.append({'dr': ['資產[購置', '機械/', '設備]', '存入保證金註', '其他支出', '(以前年度低估', '部分)']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]', '存入保證金', '其他支出(以前年度低估部分)'], t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert END.match('附錄六附件') and not END.match('   如附錄五附件)')
-    assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
+    assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and is_hdr('例次       會計項目           會計科目           預算科目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
     r = split_cols('  3   政府撥入收入。                 借:銀行存款                      借:銀行存款\n                          貸:公庫撥款收入                     貸:公庫撥款收入', '3')
