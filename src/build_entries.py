@@ -4,6 +4,7 @@
 ponytail: 不拆借/貸欄位，保留 pdftotext -layout 原文；各制度表格版面差異大，拆欄位要逐格式寫規則。
 """
 import json, re, subprocess, sys, tempfile, unicodedata
+from collections import Counter
 from pathlib import Path
 
 HEAD = re.compile(r'分\s*錄\s*[釋舉]\s*例\s*$')   # 標題列以「釋例」結尾（目錄列後面有 …… 頁碼）
@@ -472,7 +473,9 @@ def sides(col: str):
             last = -99   # 其後的「-非流動」不可接到更前面的科目
             continue
         t = re.sub(r'\s+同左$', '', t)   # 只隔一格的預算欄「同左」（特07-1）
-        if t in ('備', '註', '備註') or re.fullmatch(r'[簿帳○.。\u2460-\u24ff]', t):   # 直書欄名「備註」、帳簿欄單字、圈號殘片
+        if t == '備' and cur and abs(ind - last) <= 1:   # 對齊科目起點的「備」是折行字尾（「…機械及設」「備」），留給 join_wraps
+            pass
+        elif t in ('備', '註', '備註') or re.fullmatch(r'[簿帳○.。\u2460-\u24ff]', t):   # 直書欄名「備註」、帳簿欄單字、圈號殘片
             continue
         if cur is not None and t and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
@@ -550,6 +553,29 @@ def doc_date(stem: str) -> str:
     return '提主計會議版' if '提主計會議' in stem else ''
 
 
+def join_wraps(rows):
+    """折行斷成兩個的科目（「累計折舊-土地改良」「物」）：接起來的全名在別筆出現過才接。
+    ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
+    while True:
+        k = Counter(x for e in rows for s in ('dr', 'cr') for x in e.get(s) or [])
+        n = 0
+        for e in rows:
+            for s in ('dr', 'cr'):
+                L = e.get(s) or []
+                i = 0
+                while i < len(L) - 1:
+                    j = L[i] + L[i + 1]
+                    if k[j] and k[L[i]] <= 3 * k[j]:
+                        L[i:i + 2] = [j]; n += 1
+                    i += 1
+        if not n:
+            for e in rows:   # 沒接上的「備」是直書欄名殘字
+                for s in ('dr', 'cr'):
+                    if e.get(s) and '備' in e[s]:
+                        e[s] = [x for x in e[s] if x != '備']
+            return
+
+
 def main(root):
     rows = []
     for p in sorted(Path(root).rglob('*')):
@@ -561,12 +587,15 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
+    join_wraps(rows)
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
 
 
 if __name__ == '__main__':
+    t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
+    join_wraps(t); assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
