@@ -11,14 +11,22 @@
   input, select { font-size: 1rem; padding: .4rem .6rem; border: 1px solid #bbb; border-radius: 6px; }
   #q { flex: 1; min-width: 14rem; }
   #n { color: #666; font-size: .9rem; }
-  article { background: #fff; border: 1px solid #e3e3dc; border-radius: 8px; margin: .6rem 0; padding: .5rem .8rem; }
   .meta { font-size: .85rem; color: #666; }
-  .meta b { color: #234; }
-  pre { margin: .4rem 0 0; overflow-x: auto; font-family: "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace; font-size: .85rem; line-height: 1.45; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
+  th, td { border: 1px solid #e3e3dc; padding: .4rem .6rem; vertical-align: top; text-align: left; }
+  thead th { background: #eef0ea; position: sticky; top: 3rem; }
+  tr.grp th { background: #f4f1e6; color: #234; font-size: .95rem; }
+  td.no { white-space: nowrap; color: #666; width: 3.5rem; }
+  td.desc { width: 32%; line-height: 1.6; }
+  td.desc .ctx { display: block; font-size: .8rem; color: #888; }
+  pre { margin: 0; white-space: pre; overflow-x: auto; font-family: "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace; font-size: .85rem; line-height: 1.5; }
+  .dr { color: #8a2b0a; font-weight: 600; } .cr { color: #0a5a8a; font-weight: 600; }
   mark { background: #ffe58a; }
   @media (prefers-color-scheme: dark) {
     body, header { background: #1b1b1a; color: #ddd; } article { background: #242423; border-color: #3a3a38; }
     input, select { background: #2a2a29; color: #ddd; border-color: #555; } mark { background: #7a5f00; color: #fff; }
+    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; }
+    .dr { color: #f0a080; } .cr { color: #80c0f0; }
   }
 </style>
 </head>
@@ -39,8 +47,9 @@ const flat = s => s.replace(/\s+/g, '');
 let rows = [];
 
 fetch('entries.json').then(r => r.json()).then(data => {
-  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text) }));
-  [...new Set(rows.map(r => r.src))].sort().forEach(s => $('src').add(new Option(s, s)));
+  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text) }));  // desc/cols 只供顯示
+  const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
+  Object.keys(dates).sort().forEach(s => $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s)));
   const p = new URLSearchParams(location.hash.slice(1));
   $('q').value = p.get('q') || ''; $('src').value = p.get('src') || '';
   render();
@@ -54,9 +63,21 @@ function render() {
   $('n').textContent = `${hits.length} 筆`;
   const re = terms.length && new RegExp(terms.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g');
   const hl = s => re ? esc(s).replace(re, m => `<mark>${m}</mark>`) : esc(s);
-  $('out').innerHTML = hits.slice(0, 300).map(r => `<article>
-    <div class="meta"><b>${esc(r.src)}</b>${r.ctx ? ' · ' + hl(r.ctx) : ''} · ${esc(r.no)}</div>
-    <pre>${hl(r.text)}</pre></article>`).join('') +
+  // 借/貸 上色（在 highlight 之後處理，避免破壞 <mark>）
+  const entry = s => hl(s).replace(/^(\s*)(借)/gm, '$1<span class="dr">$2</span>').replace(/^(\s*)(貸)/gm, '$1<span class="cr">$2</span>');
+  const shown = hits.slice(0, 300);
+  const wide = Math.max(1, ...shown.map(r => (r.cols || []).length));
+  let html = `<table><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${'<th>其他欄（預算科目／備註）</th>'.repeat(wide - 1)}</tr></thead><tbody>`;
+  let last = '';
+  for (const r of shown) {
+    if (r.src !== last) html += `<tr class="grp"><th colspan="${2 + wide}">${esc(last = r.src)}${r.date ? ` <span class="meta">${/^\d/.test(r.date) ? '核定 ' : ''}${esc(r.date)}</span>` : ''}${r.ocr ? ' <span class="meta">（掃描檔 OCR，可能有誤字，請對照原檔）</span>' : ''}</th></tr>`;
+    const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
+    html += r.cols
+      ? `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}${hl(r.desc)}</td>` +
+        Array.from({ length: wide }, (_, i) => `<td>${r.cols[i] ? `<pre>${entry(r.cols[i])}</pre>` : ''}</td>`).join('') + '</tr>'
+      : `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}</td><td colspan="${wide}"><pre>${entry(r.text)}</pre></td></tr>`;
+  }
+  $('out').innerHTML = html + '</tbody></table>' +
     (hits.length > 300 ? '<p class="meta">僅顯示前 300 筆，請加關鍵字縮小範圍。</p>' : '');
 }
 let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 150); });
