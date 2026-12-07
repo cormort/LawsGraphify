@@ -22,12 +22,32 @@
   td.desc { width: 32%; line-height: 1.6; }
   td.desc .ctx { display: block; font-size: .8rem; color: #888; }
   pre { margin: 0; white-space: pre; overflow-x: auto; font-family: "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace; font-size: .85rem; line-height: 1.5; }
+  h2 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
+  table.ov td { padding: .3rem .6rem; } table.ov a { color: inherit; } td.num { text-align: right; width: 5rem; } table.ov td.meta { width: 9rem; white-space: nowrap; }
   .dr { color: #8a2b0a; font-weight: 600; } .cr { color: #0a5a8a; font-weight: 600; }
   mark { background: #ffe58a; }
+  #upd { width: 100%; margin: 0; padding: .3rem .6rem; background: #fff3c4; border-radius: 6px; font-size: .9rem; }
+  code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
+  /* 手機：表格改卡片，每列一張，欄位直排 */
+  @media (max-width: 700px) {
+    body { padding: .5rem; }
+    header { top: 0; }
+    .tabs a { padding: .3rem .45rem; font-size: .9rem; }
+    #q, #src { width: 100%; min-width: 0; flex: 1 1 100%; }
+    table.ent thead { display: none; }
+    table.ent, table.ent tbody, table.ent tr, table.ent td, table.ent th { display: block; width: auto; }
+    table.ent tr { border: 1px solid #e3e3dc; border-radius: 8px; margin: .5rem 0; overflow: hidden; }
+    table.ent tr.grp { border: 0; margin-top: 1rem; }
+    table.ent td { border: 0; border-top: 1px solid #eee; }
+    table.ent td.no { display: inline-block; border: 0; padding-right: 0; }
+    table.ent td.desc { display: inline; border: 0; }
+    table.ent td.empty { display: none; }
+    table.ov td.meta { width: auto; }
+  }
   @media (prefers-color-scheme: dark) {
     body, header { background: #1b1b1a; color: #ddd; } article { background: #242423; border-color: #3a3a38; }
     input, select { background: #2a2a29; color: #ddd; border-color: #555; } mark { background: #7a5f00; color: #fff; }
-    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; } .tabs a[aria-current] { background: #33352f; }
+    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; } #upd { background: #4a3f12; } code { background: #333; } .tabs a[aria-current] { background: #33352f; }
     .dr { color: #f0a080; } .cr { color: #80c0f0; }
   }
 </style>
@@ -37,55 +57,104 @@
   <nav class="tabs" aria-label="法規分類">
     <a href="index.html">📖 主計法規</a><a href="index.html#%E5%9F%BA%E9%87%91">💰 收支辦法</a><a href="index.html#%E5%85%B6%E4%BB%96">📚 其他</a><a href="entries.html" aria-current="page">🧾 會計制度</a>
   </nav>
-  <input id="q" type="search" placeholder="關鍵字（空白分隔＝且），如：應收股利 備供出售" autofocus aria-label="關鍵字">
+  <input id="q" type="search" placeholder="關鍵字（空白分隔＝且）；借:科目、貸:科目 只查該側" autofocus aria-label="關鍵字">
   <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
   <span id="n"></span>
+  <p id="upd" hidden>有新版本，<a href="javascript:location.reload()">重新整理</a></p>
 </header>
 <main id="out"></main>
 <script>
-// ponytail: 全部載入後線性掃描（~4.8k 筆、2MB），夠快就不建索引
+// ponytail: 全部載入後線性掃描（~5k 筆、2MB），夠快就不建索引
 const $ = id => document.getElementById(id);
-const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // PDF 版面會把科目斷行，比對時去掉空白
 const flat = s => s.replace(/\s+/g, '');
+const KIND = { 作: '作業基金', 特: '特別收入基金', 營: '營業基金', 債: '債務基金', 信: '信託基金' };
+const CAP = 300;   // 全文搜尋最多顯示筆數；選定單一制度時全部顯示
 let rows = [];
 
 fetch('entries.json').then(r => r.json()).then(data => {
-  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text) }));  // desc/cols 只供顯示
+  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text),
+    drf: flat((r.dr || []).join('|')), crf: flat((r.cr || []).join('|')) }));
   const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
   Object.keys(dates).sort().forEach(s => $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s)));
+  fromHash();
+});
+
+function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   $('q').value = p.get('q') || ''; $('src').value = p.get('src') || '';
   render();
-});
+}
+// 換制度／從總覽點進去留下瀏覽紀錄（上一頁回總覽）；打字只取代，不洗紀錄
+function go(push) {
+  const h = '#' + new URLSearchParams({ q: $('q').value, src: $('src').value });
+  if (h !== location.hash) history[push ? 'pushState' : 'replaceState'](null, '', h);
+  render();
+}
+addEventListener('popstate', fromHash);
+
+// 「借:銀行存款」「貸:應收利息」只比對該側科目；其他詞比對全文
+function parse(q) {
+  return q.trim().split(/\s+/).filter(Boolean).map(t => {
+    const m = t.match(/^([借貸])[:：]?(.+)$/);
+    return m && /[:：]/.test(t) ? { side: m[1] === '借' ? 'drf' : 'crf', t: flat(m[2]) } : { side: 'hay', t: flat(t) };
+  });
+}
 
 function render() {
-  const terms = $('q').value.trim().split(/\s+/).filter(Boolean).map(flat);
+  const terms = parse($('q').value);
   const src = $('src').value;
-  location.replace('#' + new URLSearchParams({ q: $('q').value, src }));
-  const hits = rows.filter(r => (!src || r.src === src) && terms.every(t => r.hay.includes(t)));
+  if (!terms.length && !src) return overview();
+  const hits = rows.filter(r => (!src || r.src === src) && terms.every(({ side, t }) => r[side].includes(t)));
   $('n').textContent = `${hits.length} 筆`;
-  const re = terms.length && new RegExp(terms.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g');
+  const words = terms.map(x => x.t);
+  const re = words.length && new RegExp(words.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g');
   const hl = s => re ? esc(s).replace(re, m => `<mark>${m}</mark>`) : esc(s);
   // 借/貸 上色（在 highlight 之後處理，避免破壞 <mark>）
-  const entry = s => hl(s).replace(/^(\s*)(借)/gm, '$1<span class="dr">$2</span>').replace(/^(\s*)(貸)/gm, '$1<span class="cr">$2</span>');
-  const shown = hits.slice(0, 300);
+  const entry = s => hl(s).replace(/^(\s*[(（]?)(借)/gm, '$1<span class="dr">$2</span>').replace(/^(\s*[(（]?)(貸)/gm, '$1<span class="cr">$2</span>');
+  const shown = src ? hits : hits.slice(0, CAP);
   const wide = Math.max(1, ...shown.map(r => (r.cols || []).length));
-  let html = `<table><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${'<th>其他欄（預算科目／備註）</th>'.repeat(wide - 1)}</tr></thead><tbody>`;
+  let html = `<table class="ent"><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${'<th>其他欄（預算科目／備註）</th>'.repeat(wide - 1)}</tr></thead><tbody>`;
   let last = '';
   for (const r of shown) {
     if (r.src !== last) html += `<tr class="grp"><th colspan="${2 + wide}">${esc(last = r.src)}${r.date ? ` <span class="meta">${/^\d/.test(r.date) ? '核定 ' : ''}${esc(r.date)}</span>` : ''}${r.ocr ? ' <span class="meta">（掃描檔 OCR，可能有誤字，請對照原檔）</span>' : ''}</th></tr>`;
     const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
     html += r.cols
       ? `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}${hl(r.desc)}</td>` +
-        Array.from({ length: wide }, (_, i) => `<td>${r.cols[i] ? `<pre>${entry(r.cols[i])}</pre>` : ''}</td>`).join('') + '</tr>'
+        Array.from({ length: wide }, (_, i) => `<td${r.cols[i] ? '' : ' class="empty"'}>${r.cols[i] ? `<pre>${entry(r.cols[i])}</pre>` : ''}</td>`).join('') + '</tr>'
       : `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}</td><td colspan="${wide}"><pre>${entry(r.text)}</pre></td></tr>`;
   }
   $('out').innerHTML = html + '</tbody></table>' +
-    (hits.length > 300 ? '<p class="meta">僅顯示前 300 筆，請加關鍵字縮小範圍。</p>' : '');
+    (shown.length < hits.length ? `<p class="meta">僅顯示前 ${CAP} 筆，請加關鍵字或選定會計制度。</p>` : '');
 }
-let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(render, 150); });
-$('src').addEventListener('change', render);
+
+// 載入時（無關鍵字、未選制度）：依基金類別列出各會計制度、核定日期、筆數，點選即篩選
+function overview() {
+  const by = {};
+  for (const r of rows) (by[r.src] ??= { date: r.date, n: 0, ocr: r.ocr }).n++;
+  const names = Object.keys(by).sort();
+  $('n').textContent = `${names.length} 個會計制度・${rows.length} 筆`;
+  $('out').innerHTML = `<p class="meta">輸入關鍵字搜尋全部分錄釋例（例：<code>應收股利</code>；只查借方或貸方：<code>借:銀行存款 貸:應收利息</code>），或點選下列會計制度瀏覽。</p>` +
+    Object.entries(KIND).map(([k, label]) => {
+      const list = names.filter(s => s.startsWith(k));
+      return list.length ? `<h2>${label}（${list.length}）</h2><table class="ov"><tbody>` + list.map(s =>
+        `<tr><td><a href="#" data-src="${esc(s)}">${esc(s)}</a>${by[s].ocr ? ' <span class="meta">OCR</span>' : ''}</td>` +
+        `<td class="meta">${by[s].date ? (/^\d/.test(by[s].date) ? '核定 ' : '') + esc(by[s].date) : '—'}</td>` +
+        `<td class="meta num">${by[s].n} 筆</td></tr>`).join('') + '</tbody></table>' : '';
+    }).join('');
+}
+$('out').addEventListener('click', e => {
+  const a = e.target.closest('[data-src]');
+  if (a) { e.preventDefault(); $('src').value = a.dataset.src; go(true); scrollTo(0, 0); }
+});
+let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => go(false), 150); });
+$('src').addEventListener('change', () => go(true));
+
+// service worker 發現新版時提示（不提示的話要重新整理兩次才看到新版）
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data === 'app-updated') $('upd').hidden = false;
+});
 </script>
 </body>
 </html>
