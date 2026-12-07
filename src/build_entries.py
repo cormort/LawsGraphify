@@ -694,6 +694,7 @@ def main(root):
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
+    assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
