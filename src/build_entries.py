@@ -22,7 +22,7 @@ END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、
 
 
 # 掃描檔：只 OCR 分錄釋例那幾頁（PDF 頁碼），結果快取在 data/ocr/，重建時不必再跑
-OCR_PAGES = {'作02-2 實施平均地權基金會計制度-1120104': (134, 149)}
+OCR_PAGES = {'作02-2 實施平均地權基金會計制度-1120104': (134, 148)}   # 149 是備抵呆帳計算表，非分錄
 OCR_DIR = Path(__file__).resolve().parent.parent / 'data/ocr'
 
 # 例次垂直置中、列間無空行的格線表：文字版面切不出項次，改用 pdfplumber 依格線取儲存格
@@ -111,7 +111,7 @@ def ocr_layout(pdf: Path, page: int) -> str:
 
 
 # 本批掃描檔常見誤認；表格框線常被認成「、|
-OCR_FIX = [(r'(?m)^(\s*\d{1,2})[「|]', r'\1 '), (r'(?m)^.*第\s*\d+\s*頁\s*,\s*共.*$', ''), (r'[發貧貨](?=\s*:)', '貸'), (r'傳[栗飄村標]', '傳票'), (r'[腊瞻]餘', '賸餘'), (r'[「|](?=\s*[借貸])', ' ')]
+OCR_FIX = [(r'(?m)^(\s*\d{1,2})[「|]', r'\1 '), (r'(?m)^.*第\s*\d+\s*頁\s*[,，]\s*共.*$', ''), (r'[發貧貨](?=\s*:)', '貸'), (r'傳[栗飄村標]', '傳票'), (r'[腊瞻]餘', '賸餘'), (r'[「|](?=\s*[借貸])', ' ')]
 
 
 def text_of(p: Path) -> str:
@@ -226,7 +226,10 @@ def extract(txt: str, seg_out: list | None = None):
         # 只留有分錄內容者（國軍用科目代號欄、故宮以縮排表借貸，都沒有「借」字）
         # 只留有分錄內容者；上層標題若右欄另有備註（畜產「1.賒購或每月底…詳見例次8」）也留，否則備註會遺失
         remark = any(re.search(r'\S\s{6,}\S', l.strip()) for l in it['lines'])
-        if (nodr and '\n' in body) or remark or re.search(DR + '|' + CR + r'|轉帳|傳票|分錄|不作|免作', body):
+        # 「一、期初開帳及調整會計分錄」「(十)給付款項之帳務處理分錄:」只是大類標題（已在子項 ctx）；有第二欄（備註、同左）者保留
+        head = ITEM.sub('', body).strip()
+        title_only = '\n' not in body and not re.search(r'\S\s{2,}\S', head) and re.search(r'分錄(如下)?[:：]?$', head) is not None
+        if not title_only and ((nodr and '\n' in body) or remark or re.search(DR + '|' + CR + r'|轉帳|傳票|分錄|不作|免作', body)):
             out.append({'no': it['no'], 'ctx': ' > '.join(label(v) for v in it['ctx']), 'text': body, **(split_cols(body, it['no'], cuts) or {})})
     return out
 
