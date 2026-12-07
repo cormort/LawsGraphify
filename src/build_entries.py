@@ -16,6 +16,7 @@ CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*(?:[:：]|\.\.)|(?<!\S)貸\s+(?
 HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登入帳簿|日記帳|記帳|預算科目及|交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
 PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
+STOP = re.compile(r'^\s*\S*帳務處理流程實例\s*$')
 FORM = re.compile(r'^\s*格式\s*\d+\s*$')
 SEC = re.compile(r'^\s*([壹貳參参肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
 ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*(?:\d+-\d+[a-z]?|[\d一二三四五六七八九十]+)\s*[）)]|[一二三四五六七八九十]+(?:[、.．]|\s+(?=\S)))')   # 「二. 預(暫)付款項…」（特06-2）
@@ -365,6 +366,8 @@ def extract(txt: str, seg_out: list | None = None):
             continue
         if (m := END.match(l)) and own and m[1] == own:   # 頁首重複的「附錄五」不是段尾
             continue
+        if STOP.match(l) and items:   # 作15-1 分錄釋例後的「補助類型交易事項帳務處理流程實例」：日期式範例表，不是例次
+            break
         if FORM.match(l) or (END.match(l) and items):   # 「格式 5」「附錄 4 會計簿籍之格式」：後面是表格範例，丟到下個項次為止
             cur = None
             continue
@@ -615,6 +618,8 @@ def clean_desc(rows):
             # 分散對齊或折行留下的字間空白（「每 月 及 年 度」）：中文不留空白，查詢才找得到
             d = re.sub(r'(?<=[\u4e00-\u9fff、，,。:：;；()（）「」]) (?=[\u4e00-\u9fff、，,。:：;；()（）「」])', '', d)
             e['desc'] = re.sub(CATW, '', d)
+        if e.get("ctx"):   # 上層標題同樣去字間空白（特12-1「購 置 或 建 造 -分次驗收」）
+            e["ctx"] = re.sub(r"(?<=[\u4e00-\u9fff、，,。:：;；()（）「」-]) +(?=[\u4e00-\u9fff、，,。:：;；()（）「」-])", "", e["ctx"])
 
 
 # 全名從未完整出現的折行科目：相鄰兩段經人工（agy 判讀＋覆核）確認應接回
@@ -712,7 +717,8 @@ def join_wraps(rows):
                     j = L[i] + L[i + 1]
                     if k[j] and k[L[i]] <= 3 * k[j] or (L[i], L[i + 1]) in WRAP_PAIRS or std_wrap(L[i], L[i + 1]) or segw(L[i], L[i + 1]) \
                             or L[i].count('(') > L[i].count(')') and L[i + 1].count(')') > L[i + 1].count('(') \
-                            or L[i].count('[') > L[i].count(']'):   # 「…[××計畫-購置」「機械及設備/」…「置雜項設備]」   # 「…(資產」「明細科目)」
+                            or L[i].count('[') > L[i].count(']') \
+                            or re.fullmatch(r'[(（][^()（）]*部分[)）]', L[i + 1]) and L[i].count('(') == L[i].count(')'):   # 科目下的括號註記「(以前年度應收款項高估部分)」   # 「…[××計畫-購置」「機械及設備/」…「置雜項設備]」   # 「…(資產」「明細科目)」
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
@@ -731,6 +737,18 @@ def join_wraps(rows):
             return
 
 
+OVERRIDES = json.loads((Path(__file__).parent / 'overrides.json').read_text(encoding='utf-8'))
+
+
+def apply_overrides(rows):
+    """版面無法以規則處理的少數例次（備註欄只隔一格又折行）：依原文人工校正的欄位。key 為該筆原文去空白的開頭。"""
+    for o in OVERRIDES:
+        hit = [e for e in rows if e['src'].startswith(o['src']) and e['no'] == o['no'] and re.sub(r'\s', '', e['text']).startswith(o['key'])]
+        assert len(hit) == 1, (o['src'], o['no'], o['key'], len(hit))   # 原文改版就找不到，要重看
+        hit[0].update({k: v for k, v in o.items() if k in ('desc', 'ctx', 'dr', 'cr')})
+        if 'newno' in o: hit[0]['no'] = o['newno']
+
+
 def main(root):
     rows = []
     for p in sorted(Path(root).rglob('*')):
@@ -744,6 +762,7 @@ def main(root):
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
+    apply_overrides(rows)
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
@@ -756,7 +775,7 @@ if __name__ == '__main__':
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
     w = [{'desc': '退還保留款(', 'cols': ['品)或保固金(品)\n借:銀行存款']}]; lift_desc(w); assert w[0]['desc'] == '退還保留款(品)或保固金(品)' and w[0]['cols'][0] == '借:銀行存款', w
     t.append({'cr': ['設備(資產', '明細科目)'], 'x': ['資產[購置', '機械/', '設備]'], 'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊' and t[-1]['cr'] == ['設備(資產明細科目)'], t[-1]
-    t.append({'dr': ['資產[購置', '機械/', '設備]', '存入保證金註']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]', '存入保證金'], t[-1]
+    t.append({'dr': ['資產[購置', '機械/', '設備]', '存入保證金註', '其他支出', '(以前年度低估', '部分)']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]', '存入保證金', '其他支出(以前年度低估部分)'], t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert END.match('附錄六附件') and not END.match('   如附錄五附件)')
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')

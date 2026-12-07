@@ -23,8 +23,11 @@ def invariants(rows):
     """拆欄不得增刪字（項次標記除外）；dr/cr 科目必須是原文子字串。回傳違反的 (src, no)。"""
     from collections import Counter
     bad = []
+    ov = lambda r: any(r['src'].startswith(o['src']) and r['no'] == o.get('newno', o['no']) and flat(r['text']).startswith(o['key']) for o in b.OVERRIDES)
     for r in rows:
         t = flat(r['text'])
+        if ov(r):   # 人工對圖校正，本來就與原文抽字不同
+            continue
         if 'cols' in r:
             a, c = Counter(t), Counter(flat(r['desc'] + ''.join(r['cols'])))
             mk = Counter(flat(r['no']) * 2 + '.、．') + Counter({ch: 9 for ch in '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'})
@@ -64,6 +67,7 @@ def main(root):
         # 第一個項次前是表前說明（「為應不同觀點…」），不算漏行
         first = next((i for i, l in enumerate(seg) if b.ITEM.match(l)), len(seg))
         seg = seg[first:]
+        seg = seg[:next((i for i, l in enumerate(seg) if b.STOP.match(l)), len(seg))]   # build 在此停止
         keep, skip = [], False   # 段內「附錄六附件」之後到下個項次是附件表格，build 也丟掉
         for l in seg:
             skip = (skip or bool(b.END.match(l) or b.FORM.match(l))) and not b.ITEM.match(l)
