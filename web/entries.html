@@ -7,14 +7,16 @@
 <style>
   body { font-family: system-ui, "PingFang TC", sans-serif; margin: 0 auto; max-width: 1100px; padding: 1rem; color: #222; background: #fafaf7; }
   header { position: sticky; top: 0; background: #fafaf7; padding-bottom: .5rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-  h1 { font-size: 1.2rem; margin: 0 1rem 0 0; }
+  .tabs { display: flex; gap: .2rem; width: 100%; }
+  .tabs a { padding: .35rem .7rem; border-radius: 6px; color: inherit; text-decoration: none; font-weight: 600; opacity: .65; }
+  .tabs a[aria-current] { opacity: 1; background: #e6e9df; }
   input, select { font-size: 1rem; padding: .4rem .6rem; border: 1px solid #bbb; border-radius: 6px; }
   #q { flex: 1; min-width: 14rem; }
   #n { color: #666; font-size: .9rem; }
   .meta { font-size: .85rem; color: #666; }
   table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
   th, td { border: 1px solid #e3e3dc; padding: .4rem .6rem; vertical-align: top; text-align: left; }
-  thead th { background: #eef0ea; position: sticky; top: 3rem; }
+  thead th { background: #eef0ea; position: sticky; top: 5.5rem; }
   tr.grp th { background: #f4f1e6; color: #234; font-size: .95rem; }
   td.no { white-space: nowrap; color: #666; width: 3.5rem; }
   td.desc { width: 32%; line-height: 1.6; }
@@ -25,14 +27,16 @@
   @media (prefers-color-scheme: dark) {
     body, header { background: #1b1b1a; color: #ddd; } article { background: #242423; border-color: #3a3a38; }
     input, select { background: #2a2a29; color: #ddd; border-color: #555; } mark { background: #7a5f00; color: #fff; }
-    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; }
+    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; } .tabs a[aria-current] { background: #33352f; }
     .dr { color: #f0a080; } .cr { color: #80c0f0; }
   }
 </style>
 </head>
 <body>
 <header>
-  <h1><a href="index.html" style="text-decoration:none">📖</a> 會計制度分錄釋例</h1>
+  <nav class="tabs" aria-label="法規分類">
+    <a href="index.html">📖 主計法規</a><a href="index.html#%E5%9F%BA%E9%87%91">💰 收支辦法</a><a href="index.html#%E5%85%B6%E4%BB%96">📚 其他</a><a href="entries.html" aria-current="page">🧾 會計制度</a>
+  </nav>
   <input id="q" type="search" placeholder="關鍵字（空白分隔＝且），如：應收股利 備供出售" autofocus aria-label="關鍵字">
   <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
   <span id="n"></span>
