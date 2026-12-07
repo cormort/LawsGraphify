@@ -59,7 +59,7 @@ def main(root):
         seg = seg[first:]
         lost = [l.strip() for l in seg if l.strip() and not b.PAGE.fullmatch(l)
                 and not b.is_hdr(l) and not b.SEC.match(l) and not b.HEAD.search(l)
-                and flat(b.ITEM.sub('', l)).lstrip('.、．') not in hay]   # 上層標題存在 ctx（不含標號）
+                and not all(flat(x).lstrip('.、．') in hay for x in re.split(r'\s{2,}', b.ITEM.sub('', l)) if x.strip())]   # 上層標題存在 ctx（不含標號）；借行移給子項時同一行拆在兩筆，逐欄比
         issues = {
             '漏行': lost,
             '未拆欄': [e['no'] for e in es if 'cols' not in e],

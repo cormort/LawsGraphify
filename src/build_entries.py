@@ -8,9 +8,9 @@ from pathlib import Path
 
 HEAD = re.compile(r'分\s*錄\s*[釋舉]\s*例\s*$')   # 標題列以「釋例」結尾（目錄列後面有 …… 頁碼）
 # 行首編號：1、（一）、(1)、一、 ；ponytail: 不還原階層，每個編號一筆
-DR = r'[(（]借[)）]|借\s*[:：]|(?<!\S)借\s+(?=\S)'
+DR = r'[(（]借[)）]|借\s*(?:[:：]|\.\.)|(?<!\S)借\s+(?=\S)'
 # 貸方前不可緊接中文字：原住民基金辦法的「應不予核貸:」曾被當成貸方行（借方不限，OCR 常把說明黏到「借:」前）
-CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*[:：]|(?<!\S)貸\s+(?=\S)'
+CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*(?:[:：]|\.\.)|(?<!\S)貸\s+(?=\S)'
 # 每頁重複的表頭（「交易事項 會計分錄 記帳憑證」「會計科目 預算科目」…）；單獨的「科目」常是科目名稱斷行，保留
 HDR = re.compile(r'^(總分類帳|明細分類帳|明細|分類帳|序時簿|登入帳簿|日記帳|記帳|預算科目及|交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
@@ -293,7 +293,7 @@ def extract(txt: str, seg_out: list | None = None):
         # 「一、期初開帳及調整會計分錄」「(十)給付款項之帳務處理分錄:」只是大類標題（已在子項 ctx）；有第二欄（備註、同左）者保留
         head = ITEM.sub('', body).strip()
         title_only = '\n' not in body and not re.search(r'\S\s{2,}\S', head) and re.search(r'分錄(如下)?[:：]?$', head) is not None
-        if not title_only and ((nodr and '\n' in body) or remark or re.search(DR + '|' + CR + r'|轉帳|傳票|分錄|不作|免作', body)):
+        if not title_only and ((nodr and '\n' in body) or remark or re.search(DR + '|' + CR + r'|轉帳|傳票|分錄|不作|免作|註記|備忘|備查|比照', body)):
             out.append({'no': it['no'], 'ctx': ' > '.join(label(v) for v in it['ctx']), 'text': body, **(split_cols(body, it['no'], cuts) or {})})
     return out
 
