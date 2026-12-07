@@ -30,7 +30,10 @@ def invariants(rows):
             if +(+(a - c) - mk) or +(+(c - a) - mk):
                 bad.append((r['src'], r['no'], '字元不符'))
         for x in (r.get('dr') or []) + (r.get('cr') or []):
-            if flat(x) not in t and not any(flat(x) in flat(re.sub(r'\S*傳票', '', c)) for c in r.get('cols', [])):   # 兩欄科目交錯時折行只在欄內連續
+            cs = [flat(re.sub(r'\S*傳票|\s簿(?=\s|$)', '', c, flags=re.M)) for c in r.get('cols', [])]
+            # 兩欄科目交錯時折行只在欄內連續；右欄字插在折行之間時（「…[利息收入」「帳」「]」）逐段比
+            if flat(x) not in t and not any(flat(x) in c for c in cs) \
+                    and not all(any(flat(p) in c for c in cs) for p in re.split(r'(?=[\]\-─－—])', x) if p.strip()):
                 bad.append((r['src'], r['no'], f'科目不在原文：{x}'))
     return bad
 
