@@ -451,6 +451,7 @@ def sides(col: str):
     for l in col.split('\n'):
         t = l.strip()
         ind = len(l) - len(l.lstrip())
+        t = re.sub(r'^\S*傳票\s+(?=[借貸])', '', t)   # 「收入傳票 借:銀行存款」（特02-2）
         t = re.sub(r'^(?:[(（]\d+[)）]|\d+[.、]?)\s*(?=[(（]?[借貸])', '', t)   # 「(1)借:庫存現金」
         lab = None
         # 允許前面黏 1–3 字（欄切在借貸左邊時帶進的說明尾字，如 OCR 的「減借:」）
@@ -464,8 +465,13 @@ def sides(col: str):
             rcol = (len(l) - len(t) + r.end()) if (r := re.search(r'\S\s{2,}(?=\S)', t)) else None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
+        t = re.split(r'\s{2,}', t)[0].strip()   # 右側備註不要
         t = re.sub(r'\s+(?:日記|序時|帳簿).*$', '', t)   # 只隔一格的「記帳簿」欄（特17-2「…用途別科目] 日記」）
-        if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()) and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」   # 右側備註不要
+        t = re.sub(r'\s+\S*傳票.*$', '', t)   # 只隔一格的記帳憑證欄（作01-1「…-不動 分錄轉帳傳票」）
+        if '分錄' in t or re.match(r'[(（]?不[做作]', t):   # 說明文字（「不做評價分錄」「普通事故給付組分錄」）不是科目
+            last = -99   # 其後的「-非流動」不可接到更前面的科目
+            continue
+        if cur is not None and t and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
             if not lab and cur and (cur[-1][-1] in '-─－—' or t[0] in '-─－—' and ind <= last + 2 and cur[-1][0] not in '-─－—'):
                 cur[-1] += t
