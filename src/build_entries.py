@@ -230,7 +230,14 @@ def split_cols(text: str, no: str, cuts=None):
     else:
         return None
     cut += [None]
-    desc = ''.join(l[:cut[0]].strip() for l in lines)
+    # 說明折行超過分錄欄起點（「…廠房及設   貸:」）：跨在切點上的字歸說明，該行切點右移到字尾
+    lab = re.compile(r'(?:[(（]\d+[)）])?(?:' + DR + '|' + CR + ')')
+    def c0(l, c):
+        if c and len(l) > c and l[c - 1] != ' ':
+            while c < len(l) and l[c] != ' ' and not lab.match(l, c): c += 1
+        return c
+    c0s = [[c0(l, c) for c in cut[:-1]] + [None] for l in lines]   # 每行各自的切點
+    desc = ''.join(l[:c[0]].strip() for l, c in zip(lines, c0s))
     desc = desc[len(no):].strip() if desc.startswith(no) else desc
     desc = desc.lstrip('.、． ')
     if pos and not desc:   # 「1.一般保險費開單:」在借行上方且與分錄欄同縮排
@@ -238,9 +245,10 @@ def split_cols(text: str, no: str, cuts=None):
         desc = ''.join(l.strip() for l in lines[:first])
         desc = (desc[len(no):].strip() if desc.startswith(no) else desc).lstrip('.、． ')
         lines = lines[first:]
+        c0s = c0s[first:]
     cols = []
-    for a, b in zip(cut, cut[1:]):
-        seg = [l[a:b].rstrip() if len(l) > a else '' for l in lines]
+    for k, a in enumerate(cut[:-1]):
+        seg = [(' ' * (c[k] - a) + l[c[k]:c[k + 1]]).rstrip() if len(l) > a else '' for l, c in zip(lines, c0s)]
         while seg and not seg[0].strip(): seg.pop(0)       # 欄內空行保留，讓傳票對齊所屬的借行
         while seg and not seg[-1].strip(): seg.pop()
         ind = min((len(x) - len(x.lstrip()) for x in seg if x.strip()), default=0)
