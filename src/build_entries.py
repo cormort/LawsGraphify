@@ -507,7 +507,7 @@ def sides(col: str):
         t = re.sub(r'\s+同左$', '', t)   # 只隔一格的預算欄「同左」（特07-1）
         if t == '備' and cur and abs(ind - last) <= 1:   # 對齊科目起點的「備」是折行字尾（「…機械及設」「備」），留給 join_wraps
             pass
-        elif t in ('備', '註', '備註') or re.fullmatch(r'[簿帳○.。\u2460-\u24ff]', t):   # 直書欄名「備註」、帳簿欄單字、圈號殘片
+        elif t in ('備', '註', '備註') or re.fullmatch(r'[簿帳○.。\u2460-\u24ff─－—-]', t):   # 直書欄名「備註」、帳簿欄單字、圈號殘片
             continue
         if cur is not None and t and t != '同左' and not t.endswith('適用科目'):   # 頁首重複的欄名「會計報表適用科目」
             # 折行的長科目「…評價調整」「-流動」；縮排更深的「-印花稅」是簡寫子目，不併
@@ -596,6 +596,7 @@ def clean_desc(rows):
     for e in rows:
         if e.get('desc'):
             d = re.sub(VOU2, ' ', re.sub(VOU, ' ', e['desc']))
+            d = re.sub(r'[(（]\d[)）](?:會計|預算)科目', ' ', d)   # 特05-1 分錄欄小標落在說明欄
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
             if e.get('no', '').isdigit():   # 例次落在說明折行中間（特03-3「購置固定資7 產」）
@@ -671,6 +672,9 @@ def join_wraps(rows):
     ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
     while True:
         k = Counter(x for e in rows for s in ('dr', 'cr') for x in e.get(s) or [])
+        seg = Counter(p for x in k.elements() for p in re.split(r'[-─－—]', x) if p)   # 科目的各段（「固定資產折舊」）
+        segw = lambda x, y: (m := re.split(r'[-─－—]', x)[-1]) and (n_ := re.split(r'[-─－—]', y)[0]) \
+            and seg[m + n_] >= 2 and seg[m + n_] > max(seg[m], seg[n_])   # 「…攤銷-固」「定資產折舊」
         n = 0
         for e in rows:
             for s in ('dr', 'cr'):
@@ -678,7 +682,7 @@ def join_wraps(rows):
                 i = 0
                 while i < len(L) - 1:
                     j = L[i] + L[i + 1]
-                    if k[j] and k[L[i]] <= 3 * k[j] or (L[i], L[i + 1]) in WRAP_PAIRS or std_wrap(L[i], L[i + 1]):
+                    if k[j] and k[L[i]] <= 3 * k[j] or (L[i], L[i + 1]) in WRAP_PAIRS or std_wrap(L[i], L[i + 1]) or segw(L[i], L[i + 1]):
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
@@ -712,7 +716,8 @@ if __name__ == '__main__':
     u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息 收到'
     assert std_wrap('管理費用及總務費用-退', '休及卹償金') and not std_wrap('銀行存款', '應付費用')
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
-    join_wraps(t); assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
+    t.append({'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊', t[-1]
+    assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
@@ -732,7 +737,7 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
-    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案。 或現轉', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案。'], u
+    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案。 或現轉 (1)會計科目', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案。'], u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])
