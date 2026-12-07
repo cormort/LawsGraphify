@@ -479,6 +479,7 @@ def sides(col: str):
                 rcol = None
         elif rcol is not None and ind >= rcol - 2:   # 「費、課業輔導費及其他等。」
             continue
+        t = re.sub(r'^(\d{6,})\s{2,}(?=[^\d\s])', r'\1 ', t)   # 營04-1「180203    郵政票券印製費」：代號與名稱同欄
         t = re.split(r'\s{2,}', t)[0].strip()   # 右側備註不要
         t = re.sub(r'\s+(?:日記|序時|帳簿|簿$).*$', '', t)   # 只隔一格的「記帳簿」欄（特17-2「…用途別科目] 日記」）
         t = re.sub(r'\s+\S*傳票.*$', '', t)   # 只隔一格的記帳憑證欄（作01-1「…-不動 分錄轉帳傳票」）
@@ -567,13 +568,19 @@ def doc_date(stem: str) -> str:
 
 
 VOU = r'(?:收入|支出|轉帳|收支|分錄)\s*(?:說\s*明)?\s*傳\s*票'   # 記帳憑證欄字樣
+VOU2 = r'[(（]?付款憑單[)）]?'
+VOUCOL = {'作03-1 國軍生產及服務作業基金會計制度'}   # 憑證欄只寫「轉帳」「支出」，欄頭直書「說明傳票」
+VOU3 = r'\s(?:轉帳|支出|收入|現轉|現收|現支)(?:說)?|\s*說?\s+明傳(?:\s+票借?)?$'
 
 
 def clean_desc(rows):
     """說明欄混入的記帳憑證欄字樣（「收到利息 收入傳票」）去掉。"""
     for e in rows:
         if e.get('desc'):
-            e['desc'] = re.sub(r'\s{2,}', ' ', re.sub(VOU, ' ', e['desc'])).strip()
+            d = re.sub(VOU2, ' ', re.sub(VOU, ' ', e['desc']))
+            if e.get('src') in VOUCOL:
+                d = re.sub(VOU3, '', d)
+            e['desc'] = re.sub(r'\s{2,}', ' ', d).strip()
 
 
 # 全名從未完整出現的折行科目：相鄰兩段經人工（agy 判讀＋覆核）確認應接回
