@@ -37,7 +37,7 @@ function refresh(cache, url, before, clientId) {
 
 self.addEventListener("fetch", event => {
     const url = new URL(event.request.url);
-    if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/laws/")) return;
+    if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/laws/") || url.pathname.includes("/accounting_docs/")) return;
     if (url.searchParams.has("fresh")) {   // 資料版本檢查：繞過快取直接問網路
         event.respondWith(fetch(event.request).catch(() => Response.error()));
         return;

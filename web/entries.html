@@ -353,6 +353,30 @@
     color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
+  td.ov-dl {
+    width: 6.5rem;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 12.5px;
+  }
+  .ov-plain {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .doc-dl {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .doc-dl:hover { color: var(--accent); text-decoration: underline; }
+  .doc-dl + .doc-dl { margin-left: 8px; }
+  .grp-actions {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 12px;
+    white-space: nowrap;
+  }
 
   /* Results view */
   .view-bar {
@@ -947,6 +971,21 @@ function splitSrcName(s) {
   return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s];
 }
 
+// 原始檔案下載連結（支援單檔 PDF/DOC/DOCX 與分冊多檔）
+function docLinks(src, compact) {
+  const fs = meta?.files?.[src];
+  if (!fs?.length) return '';
+  return fs.map(p => {
+    const href = p.split('/').map(encodeURIComponent).join('/');
+    const base = p.split('/').pop();
+    const ext = base.slice(base.lastIndexOf('.') + 1).toUpperCase();
+    const label = fs.length > 1
+      ? base.replace(/\.[^.]+$/, '').replace(/^\d+\s*/, '')
+      : (compact ? `原檔 (${ext})` : `下載原檔 (${ext})`);
+    return `<a class="doc-dl" href="${href}" target="_blank" rel="noopener" download="${esc(base)}" title="下載 ${esc(base)}">${esc(label)}</a>`;
+  }).join('');
+}
+
 // 附錄檔的檔名很長（「…一致規定附錄7交易事項分錄釋例」），顯示時縮成「（附錄7 分錄釋例）」
 function prettySrc(s) {
   const [code, title] = splitSrcName(s);
@@ -1147,11 +1186,12 @@ function render() {
       const ocrStr = r.ocr ? '・掃描檔 OCR，請對照原檔' : '';
       const meta = [dateStr + ocrStr, multiGrp ? `${grpCounts[r.src]} 筆` : ''].filter(Boolean).join('・');
       const srcLabel = prettySrc(r.src).full;
+      const dl = docLinks(r.src, false);
       html += `<tr class="grp" data-grp="${grpIdx}"><th colspan="${2 + wide}"><div class="grp-row">` +
         (multiGrp
           ? `<button type="button" class="grp-toggle" data-toggle-grp="${grpIdx}" aria-expanded="true"><span class="grp-caret">▾</span><span>${esc(srcLabel)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span></button>` +
-            `<button type="button" class="grp-focus" data-focus-src="${esc(r.src)}">只看此制度</button>`
-          : `<span>${esc(srcLabel)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span>`) +
+            `<span class="grp-actions">${dl}<button type="button" class="grp-focus" data-focus-src="${esc(r.src)}">只看此制度</button></span>`
+          : `<span>${esc(srcLabel)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span>${dl ? `<span class="grp-actions">${dl}</span>` : ''}`) +
         `</div></th></tr>`;
     }
     const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
@@ -1183,8 +1223,12 @@ function render() {
 function overview() {
   const by = {};
   for (const r of rows) (by[r.src] ??= { date: r.date, n: 0, ocr: r.ocr }).n++;
+  for (const s of meta?.no_entries || []) {
+    if (!by[s]) by[s] = { date: meta?.dates?.[s] || '', n: 0, ocr: 0 };
+  }
   const names = Object.keys(by).sort();
-  $('n').textContent = `${names.length} 制度・${rows.length.toLocaleString()} 筆`;
+  const withEntries = names.filter(s => by[s].n > 0).length;
+  $('n').textContent = `${withEntries} 制度・${rows.length.toLocaleString()} 筆`;
 
   const counts = Object.fromEntries(KIND.map(([k]) => [k, names.filter(s => s.startsWith(k)).length]));
   const kindTabs = `<div class="filter-tabs" role="group" aria-label="基金類別篩選">` +
@@ -1203,10 +1247,14 @@ function overview() {
         list.map(s => {
           const { code, title } = prettySrc(s);
           const dateTxt = by[s].date ? ((/^\d/.test(by[s].date) ? '核定 ' : '') + esc(by[s].date)) : '—';
+          const titleHtml = by[s].n > 0
+            ? `<a href="#src=${encodeURIComponent(s)}" data-src="${esc(s)}">${code ? `<span class="ov-code">${esc(code)}</span>` : ''}${esc(title)}</a>`
+            : `<span class="ov-plain">${code ? `<span class="ov-code">${esc(code)}</span>` : ''}${esc(title)}</span>`;
           return `<tr>
-            <td><a href="#src=${encodeURIComponent(s)}" data-src="${esc(s)}">${code ? `<span class="ov-code">${esc(code)}</span>` : ''}${esc(title)}</a>${by[s].ocr ? '<span class="ov-note">OCR</span>' : ''}</td>
+            <td>${titleHtml}${by[s].ocr ? '<span class="ov-note">OCR</span>' : ''}</td>
             <td class="ov-date">${dateTxt}</td>
-            <td class="ov-num">${by[s].n} 筆</td>
+            <td class="ov-num">${by[s].n > 0 ? `${by[s].n} 筆` : '無分錄'}</td>
+            <td class="ov-dl">${docLinks(s, true)}</td>
           </tr>`;
         }).join('') + `</tbody></table></section>`;
     }).join('');

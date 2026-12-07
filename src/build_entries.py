@@ -923,18 +923,21 @@ def apply_overrides(rows):
 
 
 def main(root):
-    rows = []
-    counts = Counter()
-    for p in sorted(Path(root).rglob('*')):
+    rows, counts, files, dates = [], Counter(), {}, {}
+    root = Path(root)
+    for p in sorted(root.rglob('*')):
         if p.suffix.lower() not in ('.pdf', '.doc', '.docx'):
             continue
-        name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
+        stem_for_meta = p.stem if not p.stem[:2].isdigit() else p.parent.name
+        name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem_for_meta)  # 分冊檔用資料夾名
+        files.setdefault(name, []).append('accounting_docs/' + p.relative_to(root).as_posix())
+        dates.setdefault(name, doc_date(stem_for_meta))
         its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES \
             else grid_entries(p) if p.stem in GRID_FILES else inline_entries(p) if p.stem in INLINE_FILES \
             else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         counts[name] += len(its)
-        rows += [{'src': name, 'date': doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name),
+        rows += [{'src': name, 'date': dates[name],
                   **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)
     _w = [{'no': '15', 'desc': '呆帳之估列15', 'ctx': '', 'text': ''}]; clean_desc(_w); assert _w[0]['desc'] == '呆帳之估列', _w
@@ -952,6 +955,8 @@ def main(root):
         'count': len(rows),
         'sources': dict(sorted(counts.items())),
         'no_entries': sorted(name for name, n in counts.items() if not n),
+        'files': dict(sorted(files.items())),
+        'dates': dict(sorted(dates.items())),
     }
     web.joinpath('entries_meta.json').write_text(
         json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
