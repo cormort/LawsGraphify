@@ -492,12 +492,17 @@ def sides(col: str):
             continue
         elif cur is not None and t and ind < last - 2 and t[0] not in '-─－—]' and re.search(r'[,，。:：;；○]|[時後]$|^[註並(（]', re.split(r'\s{2,}', t)[0]):   # 比科目起點更靠左的無借貸行是子標題或註（作11-1「票據兌現時」），不是科目
             cur = None
+        elif cur and t and not lab and ind >= last + len(cur[-1]) + 2 and t[0] not in '-─－—]' and cur[-1][-1] not in '-─－—' \
+                and (re.search(r'[,，。:：;；、○\d]', t) or len(t) >= 10) and re.split(r'[-(（\s]', t)[0] not in STD:   # 起點在上一科目字尾之後的無借貸行是未切開的備註欄（作13-1「,應依該等交易…」）
+            continue
         t = re.sub(r'^(\d{6,})\s{2,}(?=[^\d\s])', r'\1 ', t)   # 營04-1「180203    郵政票券印製費」：代號與名稱同欄
         t = re.split(r'\s{2,}', t)[0].strip()   # 右側備註不要
         t = re.sub(r'\s+(?:日記|序時|帳簿|簿$).*$', '', t)   # 只隔一格的「記帳簿」欄（特17-2「…用途別科目] 日記」）
         t = re.sub(r'\s+\S*傳票.*$', '', t)   # 只隔一格的記帳憑證欄（作01-1「…-不動 分錄轉帳傳票」）
         if '分錄' in t or re.match(r'[(（]?不[做作]', t) or t.endswith((':', '：')):   # 「署本部:」「每月底或年終調整:」是步驟標題   # 說明文字（「不做評價分錄」「普通事故給付組分錄」）不是科目
             last = -99   # 其後的「-非流動」不可接到更前面的科目
+            continue
+        if re.fullmatch(r'[(（]\d[)）](?:會計|預算)科目', t):   # 特05-1 分錄小標「(2)預算科目」
             continue
         t = re.sub(r'\s+同左$', '', t)   # 只隔一格的預算欄「同左」（特07-1）
         if t == '備' and cur and abs(ind - last) <= 1:   # 對齊科目起點的「備」是折行字尾（「…機械及設」「備」），留給 join_wraps
@@ -583,7 +588,7 @@ def doc_date(stem: str) -> str:
 VOU = r'(?:收入|支出|轉帳|收支|分錄)\s*(?:說\s*明)?\s*傳\s*票'   # 記帳憑證欄字樣
 VOU2 = r'[(（]?付款憑單[)）]?'
 VOUCOL = {'作03-1 國軍生產及服務作業基金會計制度'}   # 憑證欄只寫「轉帳」「支出」，欄頭直書「說明傳票」
-VOU3 = r'\s(?:轉帳|支出|收入|現轉|現收|現支)(?:說)?|\s*說?\s+明傳(?:\s+票借?)?$'
+VOU3 = r'\s(?:或\s*)?(?:轉帳|支出|收入|現轉|現收|現支)(?:說)?|\s*說?\s+明傳(?:\s+票借?)?$'
 
 
 def clean_desc(rows):
@@ -593,6 +598,8 @@ def clean_desc(rows):
             d = re.sub(VOU2, ' ', re.sub(VOU, ' ', e['desc']))
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
+            if e.get('no', '').isdigit():   # 例次落在說明折行中間（特03-3「購置固定資7 產」）
+                d = re.sub(r'(?<=[\u4e00-\u9fff])\s*' + e['no'] + r'\s+(?=[\u4e00-\u9fff])', '', d)
             e['desc'] = re.sub(r'\s{2,}', ' ', d).strip()
 
 
@@ -725,5 +732,7 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
+    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案。 或現轉', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案。'], u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
+    assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])

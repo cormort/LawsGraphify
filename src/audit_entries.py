@@ -27,7 +27,7 @@ def invariants(rows):
         if 'cols' in r:
             a, c = Counter(t), Counter(flat(r['desc'] + ''.join(r['cols'])))
             mk = Counter(flat(r['no']) + '.、．')
-            mk += Counter({ch: 99 for ch in '收入支出轉帳分錄說明傳票現借付款憑單()（）'}) if '傳' in r['text'] and '票' in r['text'] or '憑單' in r['text'] or r['src'] in b.VOUCOL else Counter()   # 說明欄去掉的憑證字樣（只容許單向少字）
+            mk += Counter({ch: 99 for ch in '收入支出轉帳分錄說明傳票現借付款憑單()（）或'}) if '傳' in r['text'] and '票' in r['text'] or '憑單' in r['text'] or r['src'] in b.VOUCOL else Counter()   # 說明欄去掉的憑證字樣（只容許單向少字）
             if +(+(a - c) - mk) or +(+(c - a) - Counter(flat(r['no']) + '.、．')):
                 bad.append((r['src'], r['no'], '字元不符'))
         for x in (r.get('dr') or []) + (r.get('cr') or []):
