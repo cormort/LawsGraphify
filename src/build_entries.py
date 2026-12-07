@@ -604,7 +604,7 @@ def clean_desc(rows):
             if e.get('src') in VOUCOL:
                 d = re.sub(VOU3, '', d)
             if e.get('no', '').isdigit():   # 例次落在說明折行中間（特03-3「購置固定資7 產」）
-                d = re.sub(r'(?<=[\u4e00-\u9fff])\s*' + e['no'] + r'\s+(?=[\u4e00-\u9fff])', '', d)
+                d = re.sub(r'(?<=[\u4e00-\u9fff、，,])\s*' + e['no'] + r'\s+(?=[\u4e00-\u9fff])', '', d)
             e['desc'] = re.sub(CATW, '', re.sub(r'\s{2,}', ' ', d).strip())
 
 
@@ -707,6 +707,10 @@ def join_wraps(rows):
                         L[i:i + 2] = [j]; n += 1
                     i += 1
         if not n:
+            for e in rows:   # 上標註記「註」黏在科目尾（特05-1「固定資產註」）：去掉後是別筆出現過的科目才去
+                for s in ('dr', 'cr'):
+                    if e.get(s):
+                        e[s] = [x[:-1] if x.endswith('註') and k[x[:-1]] else x for x in e[s]]
             for e in rows:   # 沒接上的「備」是直書欄名殘字
                 for s in ('dr', 'cr'):
                     if e.get(s) and '備' in e[s]:
@@ -739,7 +743,7 @@ if __name__ == '__main__':
     v = [{'cols': ['在製品\n進項稅額\n 銀行存款']}]; fill_unlabeled(v); assert v[0]['cr'] == ['銀行存款'] and len(v[0]['dr']) == 2
     w = [{'desc': '退還保留款(', 'cols': ['品)或保固金(品)\n借:銀行存款']}]; lift_desc(w); assert w[0]['desc'] == '退還保留款(品)或保固金(品)' and w[0]['cols'][0] == '借:銀行存款', w
     t.append({'cr': ['設備(資產', '明細科目)'], 'x': ['資產[購置', '機械/', '設備]'], 'dr': ['攤銷-固', '定資產折舊', '固定資產折舊-x', '固定資產折舊']}); join_wraps(t); assert t[-1]['dr'][0] == '攤銷-固定資產折舊' and t[-1]['cr'] == ['設備(資產明細科目)'], t[-1]
-    t.append({'dr': ['資產[購置', '機械/', '設備]']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]'], t[-1]
+    t.append({'dr': ['資產[購置', '機械/', '設備]', '存入保證金註']}); join_wraps(t); assert t[-1]['dr'] == ['資產[購置機械/設備]', '存入保證金'], t[-1]
     assert t[0]['dr'] == ['累計折舊-土地改良物'] and len(t[2]['cr']) == 2
     assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and ITEM.match('(3-2a) 分配後') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
@@ -760,7 +764,7 @@ if __name__ == '__main__':
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')
     assert r['desc'] == '收到利息收入' and len(r['cols']) == 2 and r['cols'][0].startswith('借：銀行存款'), r
     assert ITEM.match('  3 收到利息收入  借：銀行存款') and ITEM.match(' （1）   收到') and ITEM.match('一 收到總預算') and not ITEM.match('一般') and not ITEM.match('   95')
-    u = [{'no': '7', 'desc': '購置固定資7 產', 'src': ''}, {'no': '1', 'desc': '上述結案支出類 或現轉 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產', '上述結案'], u
+    u = [{'no': '7', 'desc': '購置固定資7 產、7 無形', 'src': ''}, {'no': '1', 'desc': '上述結案支出類 或現轉 (1)會計科目 會 計 事 項', 'src': '作03-1 國軍生產及服務作業基金會計制度'}]; clean_desc(u); assert [x['desc'] for x in u] == ['購置固定資產、無形', '上述結案'], u
     assert sides('借:應收票據\n     貸:暫收款\n票據兌現時\n借:銀行存款\n     貸:應收票據') == (['應收票據', '銀行存款'], ['暫收款', '應收票據'])
     assert sides('借:資產科目\n                      ,應依該等交易所適用之企業會\n  貸:遞延收入\n借:××收入\n             本期短絀') == (['資產科目', '××收入', '本期短絀'], ['遞延收入'])
     main(sys.argv[1])
