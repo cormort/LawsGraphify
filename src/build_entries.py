@@ -80,6 +80,90 @@ def table_entries(path: Path) -> list:
     return out
 
 
+GRID_FILES = {'特15-1 金融監督管理基金會計制度-1091229'}
+GCOLS = [58, 86, 198, 339, 488, 546]   # 特15-1 版面固定：項次｜交易事項｜會計報表科目｜預決算科目｜憑證
+
+
+def grid_entries(path: Path) -> list:
+    """借貸字與科目分在兩格、每行一列的格線表（特15-1）：依直線分欄，依跨項次欄的橫線分筆、跨說明欄的橫線分子項。"""
+    import pdfplumber
+    out, ctx, head = [], '', None
+    with pdfplumber.open(path) as pdf:
+        for pg in pdf.pages:
+            t = ''.join(c['text'] for c in pg.chars).replace(' ', '')
+            if '項次' not in t or '會計報表適用科目' not in t:
+                continue
+            hs = [e for e in pg.edges if e['orientation'] == 'h']
+            main = {round(e['top']) for e in hs if abs(e['x0'] - GCOLS[0]) < .8 and e['x1'] > GCOLS[1] - 2}
+            sub = sorted({round(e['top']) for e in hs if abs(e['x0'] - GCOLS[1]) < .8 and e['x1'] > GCOLS[2] - 2} | main)
+            chars = [c for c in pg.chars if c['text'].strip()]
+            ytitle = max(c['bottom'] for c in chars if c['text'] == '適')   # 表頭「…適用科目」
+            seen = False
+            for a, z in zip(sub, sub[1:]):
+                if a < ytitle - 1:
+                    continue
+                cs = [c for c in chars if a <= (c['top'] + c['bottom']) / 2 < z]
+                if not cs:
+                    continue
+                first, seen = not seen, True
+                col = [[] for _ in range(5)]
+                for j in range(5):   # 各欄分別依字的中線分行（括號、XX 的 top 略有高低，容差 5pt）
+                    rows = []
+                    for c in sorted((c for c in cs if GCOLS[j] - 1 <= c['x0'] < GCOLS[j + 1] - 1), key=lambda c: (c['top'] + c['bottom']) / 2):
+                        y = (c['top'] + c['bottom']) / 2
+                        if rows and y - rows[-1][0] < 5:
+                            rows[-1][1].append(c)
+                        else:
+                            rows.append((y, [c]))
+                    for _, r in rows:
+                        r.sort(key=lambda c: c['x0'])
+                        s = nfkc(''.join(c['text'] for c in r))
+                        if col[j] and col[j][-1][1] in ('借', '貸'):   # 借貸字置中在兩行之間 → 接下一行
+                            x0, lab = col[j].pop()
+                            col[j].append((x0, lab + s))
+                        elif s in ('借', '貸') and col[j] and col[j][-1][1][0] not in '借貸':   # …或上一行（上一行還沒有借貸字）
+                            x0, t = col[j].pop()
+                            col[j].append((x0, s + t))
+                        elif col[j] and (s[0] in '(（' or col[j][-1][1].count('(') > col[j][-1][1].count(')')):   # 「(折價」「攤銷)」折行
+                            x0, t = col[j].pop()
+                            col[j].append((x0, t + s))
+                        else:
+                            col[j].append((r[0]['x0'], s))
+                no, desc = ''.join(s for _, s in col[0]), ''.join(s for _, s in col[1])
+                if no and not no[0].isdigit():   # 壹 期初類
+                    ctx, head = desc, None
+                    continue
+                if not col[2]:                   # 子項的共同標題（3 接國庫…）
+                    head = {'no': no, 'desc': desc}
+                    continue
+                if not no and not desc and out:   # 無例次、無說明的列：跨頁或格內續列
+                    out[-1]['_ent'] += col[2]; out[-1]['_bud'] += col[3]; out[-1]['_v'] += ''.join(s for _, s in col[4])
+                    continue
+                m = re.match(r'[(（]\d+[)）]', desc)
+                if a in main and not m:
+                    head = None
+                if m or a in main or not out:
+                    out.append({'no': m[0] if m else no, 'ctx': ctx, 'head': head,
+                                'desc': desc[len(m[0]):] if m else desc, '_ent': [], '_bud': [], '_v': ''})
+                    if head and not head['no'] and no:
+                        head['no'] = no
+                else:
+                    out[-1]['desc'] += desc
+                o = out[-1]
+                if no and o['head'] and not o['head']['no']:   # 置中的例次落在子項中段
+                    o['head']['no'] = no
+                o['_ent'] += col[2]; o['_bud'] += col[3]; o['_v'] += ''.join(s for _, s in col[4])
+    fmt = lambda ls: '\n'.join(('' if s[0] == '借' else '  ' if s[0] == '貸' else '    ') + (s[0] + ' ' + s[1:] if s[0] in '借貸' else s) for _, s in ls)
+    for o in out:
+        h = o.pop('head')
+        o['ctx'] = ' > '.join(filter(None, [o['ctx'], h and f"{h['no']} {h['desc']}".strip()]))
+        o['cols'] = [fmt(o.pop('_ent')), fmt(o.pop('_bud'))] + ([v] if (v := o.pop('_v')) else [])
+        o['text'] = '\n'.join([f"{o['no']} {o['desc']}"] + o['cols'])
+        o['dr'], o['cr'] = sides(o['cols'][0])
+    return out
+
+
+
 # 不寫借貸、以縮排分借貸的格線表（債務基金：例次｜會計事項｜會計分錄｜預算分錄），交易事項與科目間沒有空白，
 # 文字版面切不開 → 依直線分欄，各分錄欄內頂格為借、縮排為貸
 INDENT_FILES = {'債01-1 中央政府債務基金會計制度附錄-1091229'}
@@ -462,7 +546,8 @@ def main(root):
             continue
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
         date = doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name)
-        its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES else extract(text_of(p))
+        its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES \
+            else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(

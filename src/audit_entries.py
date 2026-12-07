@@ -50,7 +50,7 @@ def main(root):
         stem = p.stem if not p.stem[:2].isdigit() else p.parent.name
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem)
         seg = []
-        if p.stem not in b.TABLE_FILES | b.INDENT_FILES:   # 格線表改由儲存格取，文字版面段落對不上，不比漏行
+        if p.stem not in b.TABLE_FILES | b.INDENT_FILES | b.GRID_FILES:   # 格線表改由儲存格取，文字版面段落對不上，不比漏行
             b.extract(b.text_of(p), seg)
         es = by.get(name, [])
         hay = flat(''.join(e['text'] + e['ctx'] for e in es))
