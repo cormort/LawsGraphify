@@ -302,6 +302,16 @@ def extract(txt: str, seg_out: list | None = None):
             lines[i], cat = ' ' * m.end() + l[m.end():], i
         elif i - cat <= 8 and (m := re.match(r'\s?[\u4e00-\u9fff]{1,3}(?=\s{2,}\S|\s*$)', l)):
             lines[i] = ' ' * m.end() + l[m.end():]
+    # 圈號拆成兩行：「○」在上、數字在下（作03-3、作04-1）：「○」後的說明移到數字那行（歸該子項），「○」去掉
+    for i in range(len(lines) - 1):
+        if (m := re.match(r'(\s*)○(.*)$', lines[i])) and (n := re.match(r'(\s*)(\d{1,2})(?=\s)', lines[i + 1])) \
+                and abs(len(m[1]) - len(n[1])) <= 1 and 1 <= int(n[2]) <= 20:
+            rest, nxt = m[2].strip(), lines[i + 1]
+            gap = len(nxt) - len(nxt[n.end():].lstrip()) - n.end()
+            if rest and len(rest) + 2 <= gap:   # 塞進數字後的空白，不動到右邊的借貸欄位置
+                lines[i], lines[i + 1] = '', nxt[:n.end()] + ' ' + rest + nxt[n.end() + 1 + len(rest):]
+            else:
+                lines[i] = m[1] + ' ' + m[2]
     # 標題是短行；排除本文「…格式、會計科目及交易事項分錄釋例，如為…」之類提及
     heads = [i for i, l in enumerate(lines) if HEAD.search(l) and len(l.strip()) <= 40
              and not re.search(r'[,，。]|如附錄|相關分錄', l)]
@@ -619,6 +629,34 @@ def fill_unlabeled(rows):
                 e['dr'], e['cr'] = [l.strip() for l in ls[:k]], [l.strip() for l in ls[k:]]
 
 
+def fold_parents(rows):
+    """沒有分錄的母項（「1. 收到學雜費收入」）後面接從 1 起編的子項 → 母項併入子項的 ctx。"""
+    out, i = [], 0
+    while i < len(rows):
+        e, nx = rows[i], rows[i + 1] if i + 1 < len(rows) else None
+        one = lambda x: re.sub(r'[.、]', '', x['no']).lstrip('0') == '1'
+        if nx and nx['src'] == e['src'] and one(nx) and not (e.get('dr') or e.get('cr')) \
+                and not ''.join(e.get('cols') or []).strip():
+            # 母項說明可能沒切出來（只在 text），取首行第一段（右側是備註欄）
+            head = e.get('desc') or next((x for x in re.split(r'\s{2,}', e['text'].split('\n')[0]) if x.strip()), '')
+            head, j, k = re.sub(r'^\s*' + re.escape(e['no']) + r'[.、]?\s*', '', head).strip(), i + 1, 1
+            if '。' in head:   # 「調整增加滯納金時,則前項分錄借貸相反。」是一筆，不是標題
+                out.append(e); i += 1
+                continue
+            fl = lambda x: re.sub(r'\s', '', x)
+            if fl(e['text']).replace(fl(head), '', 1).lstrip(fl(e['no'])).strip('.、'):
+                out.append(e)   # 母項帶備註（「辦理學雜費收款之過程…」）：保留，說明補上標題
+                if not e.get('desc'):
+                    e['desc'] = head
+            head = f"{e['no']} {head}" if head and head not in (nx.get('ctx') or '') else ''
+            while j < len(rows) and rows[j]['src'] == e['src'] and rows[j]['no'].strip('.、').lstrip('0') == str(k):
+                rows[j]['ctx'] = ' > '.join(filter(None, [rows[j].get('ctx'), head])); j += 1; k += 1
+            i += 1
+            continue
+        out.append(e); i += 1
+    rows[:] = out
+
+
 def join_wraps(rows):
     """折行斷成兩個的科目（「累計折舊-土地改良」「物」）：接起來的全名在別筆出現過才接。
     ponytail: 以全庫科目當字典；全庫只出現在折行處的科目接不回。"""
@@ -653,7 +691,7 @@ def main(root):
             else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
-    fill_unlabeled(rows); join_wraps(rows); clean_desc(rows)
+    fill_unlabeled(rows); fold_parents(rows); join_wraps(rows); clean_desc(rows)
     Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
         json.dumps(rows, ensure_ascii=False), encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
