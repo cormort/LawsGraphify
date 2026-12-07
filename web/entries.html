@@ -1,159 +1,1033 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>會計制度分錄釋例查詢</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>會計制度分錄釋例 — 歲計會計隨身法典</title>
+<meta name="theme-color" content="#f6f5f0">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>
+  try {
+    const theme = JSON.parse(localStorage.getItem("theme"));
+    if (theme) document.documentElement.dataset.theme = theme;
+    const fs = JSON.parse(localStorage.getItem("fontSize"));
+    if (fs) document.documentElement.style.setProperty("--fs", fs + "px");
+  } catch (e) {}
+</script>
 <style>
-  body { font-family: system-ui, "PingFang TC", sans-serif; margin: 0 auto; max-width: 1100px; padding: 1rem; color: #222; background: #fafaf7; }
-  header { position: sticky; top: 0; background: #fafaf7; padding-bottom: .5rem; display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-  .tabs { display: flex; gap: .2rem; width: 100%; }
-  .tabs a { padding: .35rem .7rem; border-radius: 6px; color: inherit; text-decoration: none; font-weight: 600; opacity: .65; }
-  .tabs a[aria-current] { opacity: 1; background: #e6e9df; }
-  input, select { font-size: 1rem; padding: .4rem .6rem; border: 1px solid #bbb; border-radius: 6px; }
-  #q { flex: 1; min-width: 14rem; }
-  #n { color: #666; font-size: .9rem; }
-  .meta { font-size: .85rem; color: #666; }
-  table { width: 100%; border-collapse: collapse; background: #fff; font-size: .9rem; }
-  th, td { border: 1px solid #e3e3dc; padding: .4rem .6rem; vertical-align: top; text-align: left; }
-  thead th { background: #eef0ea; position: sticky; top: 5.5rem; }
-  tr.grp th { background: #f4f1e6; color: #234; font-size: .95rem; }
-  td.no { white-space: nowrap; color: #666; width: 3.5rem; }
-  td.desc { width: 32%; line-height: 1.6; }
-  td.desc .ctx { display: block; font-size: .8rem; color: #888; }
-  pre { margin: 0; white-space: pre; overflow-x: auto; font-family: "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace; font-size: .85rem; line-height: 1.5; }
-  h2 { font-size: 1rem; margin: 1.2rem 0 .4rem; }
-  table.ov td { padding: .3rem .6rem; } table.ov a { color: inherit; } td.num { text-align: right; width: 5rem; } table.ov td.meta { width: 9rem; white-space: nowrap; }
-  .dr { color: #8a2b0a; font-weight: 600; } .cr { color: #0a5a8a; font-weight: 600; }
-  mark { background: #ffe58a; }
-  details.raw { margin-top: .3rem; font-size: .8rem; color: #888; } details.raw summary { cursor: pointer; }
-  #upd { width: 100%; margin: 0; padding: .3rem .6rem; background: #fff3c4; border-radius: 6px; font-size: .9rem; }
-  code { background: #eee; padding: 0 .25rem; border-radius: 3px; }
-  /* 手機：表格改卡片，每列一張，欄位直排 */
-  @media (max-width: 700px) {
-    body { padding: .5rem; }
-    header { top: 0; }
-    .tabs a { padding: .3rem .45rem; font-size: .9rem; }
-    #q, #src { width: 100%; min-width: 0; flex: 1 1 100%; }
-    table.ent thead { display: none; }
-    table.ent, table.ent tbody, table.ent tr, table.ent td, table.ent th { display: block; width: auto; }
-    table.ent tr { border: 1px solid #e3e3dc; border-radius: 8px; margin: .5rem 0; overflow: hidden; }
-    table.ent tr.grp { border: 0; margin-top: 1rem; }
-    table.ent td { border: 0; border-top: 1px solid #eee; }
-    table.ent td.no { display: inline-block; border: 0; padding-right: 0; }
-    table.ent td.desc { display: inline; border: 0; }
-    table.ent td.empty { display: none; }
-    table.ov td.meta { width: auto; }
+  :root {
+    --fs: 15px;
+    --bg: #f6f5f0;
+    --surface: #ffffff;
+    --surface-2: #efede6;
+    --border: #e2dfd5;
+    --border-strong: #cdc8ba;
+    --text: #1c1f26;
+    --muted: #5f6672;
+    --faint: #868d99;
+    --accent: #2b4acb;
+    --accent-soft: #eaefff;
+    --dr: #9a3412;
+    --cr: #1e4e8c;
+    --mark: #fde68a;
+    --warn-bg: #fef3c7;
+    --warn-border: #f5d07a;
+    --hdr-h: 96px;
   }
   @media (prefers-color-scheme: dark) {
-    body, header { background: #1b1b1a; color: #ddd; } article { background: #242423; border-color: #3a3a38; }
-    input, select { background: #2a2a29; color: #ddd; border-color: #555; } mark { background: #7a5f00; color: #fff; }
-    table { background: #242423; } th, td { border-color: #3a3a38; } thead th { background: #2e302b; } tr.grp th { background: #33302a; color: #cfe; } #upd { background: #4a3f12; } code { background: #333; } .tabs a[aria-current] { background: #33352f; }
-    .dr { color: #f0a080; } .cr { color: #80c0f0; }
+    :root:not([data-theme="light"]) {
+      --bg: #0f1218;
+      --surface: #171b24;
+      --surface-2: #1f2532;
+      --border: #282f3e;
+      --border-strong: #3b4559;
+      --text: #e6e9ef;
+      --muted: #98a2b3;
+      --faint: #6c7689;
+      --accent: #8ba6ff;
+      --accent-soft: #1e2846;
+      --dr: #f0a186;
+      --cr: #8bb8f5;
+      --mark: #5a4712;
+      --warn-bg: #33250e;
+      --warn-border: #5c4318;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1218;
+    --surface: #171b24;
+    --surface-2: #1f2532;
+    --border: #282f3e;
+    --border-strong: #3b4559;
+    --text: #e6e9ef;
+    --muted: #98a2b3;
+    --faint: #6c7689;
+    --accent: #8ba6ff;
+    --accent-soft: #1e2846;
+    --dr: #f0a186;
+    --cr: #8bb8f5;
+    --mark: #5a4712;
+    --warn-bg: #33250e;
+    --warn-border: #5c4318;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: var(--fs)/1.65 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    min-height: 100vh;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: max(8px, env(safe-area-inset-top)) 16px 12px;
+  }
+  .topbar-inner, main, footer {
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+  .nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .tabs {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+  }
+  .tabs a {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .tabs a:hover { color: var(--text); background: var(--surface-2); }
+  .tabs a[aria-current="page"] { color: var(--accent); background: var(--accent-soft); }
+
+  .count {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .search-box {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    transition: border-color .15s;
+  }
+  .search-box:focus-within { border-color: var(--accent); }
+  #q {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    padding: 7px 10px;
+    font-size: 15px;
+    outline: none;
+  }
+  #q::-webkit-search-cancel-button { display: none; }
+  .clear-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 0 8px;
+    font-size: 16px;
+    line-height: 1;
+  }
+  .clear-btn:hover { color: var(--text); }
+  .kbd {
+    margin-right: 8px;
+    padding: 1px 6px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12px;
+    color: var(--faint);
+    font-family: ui-monospace, Menlo, monospace;
+    pointer-events: none;
+  }
+  .search-box:focus-within .kbd { display: none; }
+
+  #src {
+    max-width: 340px;
+    width: 34%;
+    min-width: 200px;
+    padding: 7px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    font-size: 14px;
+    text-overflow: ellipsis;
+  }
+
+  #upd {
+    margin: 8px 0 0;
+    padding: 6px 10px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 6px;
+    font-size: 13.5px;
+  }
+
+  /* Main */
+  main { padding: 16px 16px 48px; }
+
+  /* Syntax & Filter bars */
+  .syntax-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .syntax-bar code {
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    background: var(--surface-2);
+    padding: 1px 5px;
+    border-radius: 3px;
+    color: var(--text);
+  }
+
+  .filter-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .filter-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 13.5px;
+    font-weight: 500;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .filter-btn:hover { background: var(--surface-2); color: var(--text); }
+  .filter-btn[aria-pressed="true"] {
+    background: var(--surface);
+    border-color: var(--border-strong);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .filter-btn span {
+    margin-left: 4px;
+    font-size: 12px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Overview */
+  .ov-section { margin-bottom: 24px; }
+  .ov-section h2 {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: .04em;
+    margin: 0 0 6px;
+    padding-left: 2px;
+  }
+  .ov-section h2 span {
+    font-weight: 400;
+    color: var(--faint);
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  table.ov {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+  }
+  table.ov td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: baseline;
+  }
+  table.ov tr:last-child td { border-bottom: 0; }
+  table.ov tr:hover td { background: var(--surface-2); }
+  table.ov a {
+    color: var(--text);
+    font-weight: 500;
+  }
+  table.ov a:hover { color: var(--accent); text-decoration: none; }
+  .ov-code {
+    display: inline-block;
+    min-width: 4.2em;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-right: 6px;
+  }
+  .ov-note {
+    font-size: 12px;
+    color: var(--faint);
+    margin-left: 6px;
+  }
+  td.ov-date {
+    width: 9.5rem;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  td.ov-num {
+    width: 5rem;
+    text-align: right;
+    white-space: nowrap;
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Results view */
+  .view-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .view-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .back-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 13.5px;
+  }
+  .back-btn:hover { background: var(--surface-2); }
+  .text-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    padding: 2px 4px;
+    font-size: 13px;
+  }
+  .text-btn:hover { color: var(--accent); text-decoration: underline; }
+
+  table.ent {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border-strong);
+    font-size: 14.5px;
+  }
+  table.ent thead th {
+    position: sticky;
+    top: var(--hdr-h);
+    z-index: 5;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border-strong);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+  }
+  table.ent tr.grp th {
+    background: var(--bg);
+    border-top: 1px solid var(--border-strong);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: left;
+  }
+  table.ent tbody tr.grp:first-child th { border-top: 0; }
+  .grp-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .grp-toggle {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    font-weight: 700;
+    color: inherit;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .grp-toggle:hover { color: var(--accent); }
+  .grp-caret {
+    display: inline-block;
+    width: 1em;
+    font-size: 12px;
+    color: var(--faint);
+    transition: transform .12s;
+  }
+  tr.grp.collapsed .grp-caret { transform: rotate(-90deg); }
+  .grp-meta {
+    font-weight: 400;
+    font-size: 13px;
+    color: var(--muted);
+    margin-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .grp-focus {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+  .grp-focus:hover { color: var(--accent); text-decoration: underline; }
+
+  table.ent td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  table.ent tbody tr:not(.grp):hover td {
+    background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+  }
+  tr.grp-hidden { display: none; }
+  td.no {
+    width: 3.6rem;
+    white-space: nowrap;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px;
+  }
+  td.desc {
+    width: 33%;
+    line-height: 1.65;
+  }
+  table.ent.single-col td.desc { width: 38%; }
+  .ctx {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 2px;
+    line-height: 1.45;
+  }
+  td.entry-cell, td.extra-cell {
+    border-left: 1px solid var(--border);
+  }
+  td.extra-cell pre {
+    color: var(--muted);
+  }
+  pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: ui-monospace, "SF Mono", "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .dr { color: var(--dr); font-weight: 600; }
+  .cr { color: var(--cr); font-weight: 600; }
+  .acc { cursor: pointer; }
+  .acc:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 2px;
+  }
+  mark {
+    background: var(--mark);
+    color: inherit;
+    padding: 0 1px;
+    border-radius: 2px;
+  }
+
+  .row-actions {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 5px;
+  }
+  details.raw {
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+  details.raw summary {
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+  }
+  details.raw summary::-webkit-details-marker { display: none; }
+  details.raw summary:hover { color: var(--muted); text-decoration: underline; }
+  details.raw[open] { margin-top: 6px; }
+  details.raw pre {
+    margin-top: 6px;
+    padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--muted);
+    font-size: 12.5px;
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .copy-btn {
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font-size: 12.5px;
+    color: var(--faint);
+    opacity: 0;
+    transition: opacity .12s, color .12s;
+  }
+  table.ent tr:hover .copy-btn,
+  .copy-btn:focus-visible,
+  .copy-btn.copied { opacity: 1; }
+  .copy-btn:hover { color: var(--accent); text-decoration: underline; }
+  .copy-btn.copied { color: var(--accent); }
+
+  .empty-state {
+    padding: 36px 12px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+  .cap-note {
+    margin-top: 12px;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+
+  footer {
+    padding: 0 16px 32px;
+    font-size: 12.5px;
+    color: var(--faint);
+  }
+
+  #to-top {
+    position: fixed;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 15px;
+    z-index: 15;
+  }
+  #to-top:hover { color: var(--text); background: var(--surface-2); }
+
+  /* Mobile */
+  @media (max-width: 720px) {
+    .topbar { padding: max(8px, env(safe-area-inset-top)) 12px 10px; }
+    main { padding: 12px 12px 44px; }
+    .controls { flex-direction: column; align-items: stretch; }
+    #src { width: 100%; max-width: none; min-width: 0; }
+    .kbd { display: none; }
+    table.ent thead { display: none; }
+    table.ent, table.ent tbody, table.ent tr, table.ent td, table.ent th { display: block; width: auto; }
+    table.ent { background: transparent; border: 0; }
+    table.ent tr.grp th {
+      background: transparent;
+      border: 0;
+      padding: 14px 2px 6px;
+    }
+    table.ent tbody tr:not(.grp) {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+    }
+    table.ent tbody tr:not(.grp):hover td { background: transparent; }
+    table.ent td {
+      border: 0;
+      padding: 0;
+    }
+    table.ent td.no {
+      display: inline-block;
+      margin-right: 6px;
+      font-weight: 600;
+    }
+    table.ent td.desc, table.ent.single-col td.desc {
+      display: inline;
+      width: auto;
+    }
+    table.ent td.entry-cell {
+      border-left: 0;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    table.ent td.extra-cell {
+      border-left: 0;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+    }
+    table.ent td.empty { display: none; }
+    .copy-btn { opacity: 1; }
+    td.ov-date { width: auto; font-size: 12px; }
+    td.ov-num { width: auto; font-size: 12px; }
+    .ov-code { display: block; margin: 0 0 2px; }
   }
 </style>
 </head>
 <body>
-<header>
-  <nav class="tabs" aria-label="法規分類">
-    <a href="index.html">📖 主計法規</a><a href="index.html#%E5%9F%BA%E9%87%91">💰 收支辦法</a><a href="index.html#%E5%85%B6%E4%BB%96">📚 其他</a><a href="entries.html" aria-current="page">🧾 會計制度</a>
-  </nav>
-  <input id="q" type="search" placeholder="關鍵字（空白分隔＝且）；借:科目、貸:科目 只查該側" autofocus aria-label="關鍵字">
-  <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
-  <span id="n"></span>
-  <p id="upd" hidden>有新版本，<a href="javascript:location.reload()">重新整理</a></p>
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="nav-row">
+      <nav class="tabs" aria-label="法規分類">
+        <a href="index.html">主計法規</a>
+        <a href="index.html#%E5%9F%BA%E9%87%91">收支辦法</a>
+        <a href="index.html#%E5%85%B6%E4%BB%96">其他</a>
+        <a href="entries.html" aria-current="page">會計制度</a>
+      </nav>
+      <span id="n" class="count"></span>
+    </div>
+    <div class="controls">
+      <div class="search-box">
+        <input id="q" type="search" autocomplete="off" enterkeyhint="search"
+               placeholder="搜尋交易事項或科目（例：借:銀行存款 貸:應收利息、科目:遞延收入、折舊|攤銷、-不作分錄）" autofocus aria-label="關鍵字">
+        <button type="button" id="q-clear" class="clear-btn" aria-label="清除搜尋" hidden>×</button>
+        <kbd class="kbd" aria-hidden="true">/</kbd>
+      </div>
+      <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
+    </div>
+    <p id="upd" hidden>資料已有更新，<a href="javascript:location.reload()">重新載入</a></p>
+  </div>
 </header>
-<main id="out"></main>
+
+<main id="out" aria-live="polite"><p class="empty-state">資料載入中…</p></main>
+
+<footer>資料來源為各基金／事業核定會計制度分錄釋例，正式帳務處理請以核定本原文為準。</footer>
+<button id="to-top" type="button" aria-label="回到頂端" hidden>↑</button>
+
 <script>
-// ponytail: 全部載入後線性掃描（~5k 筆、2MB），夠快就不建索引
 const $ = id => document.getElementById(id);
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// PDF 版面會把科目斷行，比對時去掉空白
 const flat = s => s.replace(/\s+/g, '');
-const KIND = { 作: '作業基金', 特: '特別收入基金', 營: '營業基金', 債: '債務基金', 信: '信託基金' };
-const CAP = 300;   // 全文搜尋最多顯示筆數；選定單一制度時全部顯示
+const KIND = [
+  ['作', '作業基金'],
+  ['特', '特別收入基金'],
+  ['營', '營業基金'],
+  ['債', '債務基金'],
+  ['信', '信託基金'],
+];
+const CAP = 300;
 let rows = [];
+let activeKind = '';
+let activeCtx = '';
 
-fetch('entries.json').then(r => r.json()).then(data => {
-  // drf/crf 不加分隔：科目名稱常斷成兩行
-  rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text),
-    drf: flat((r.dr || []).join('')), crf: flat((r.cr || []).join('')) }));
-  const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
-  Object.keys(dates).sort().forEach(s => $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s)));
-  fromHash();
-});
+const syncHeaderHeight = () => {
+  const h = $('topbar')?.getBoundingClientRect().height;
+  if (h) document.documentElement.style.setProperty('--hdr-h', Math.round(h) + 'px');
+};
+new ResizeObserver(syncHeaderHeight).observe($('topbar'));
+
+fetch('entries.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(data => {
+    rows = data.map(r => ({
+      ...r,
+      hay: flat(r.src + r.ctx + r.text),
+      drf: flat((r.dr || []).join('')),
+      crf: flat((r.cr || []).join('')),
+      topCtx: r.ctx ? r.ctx.split(' > ')[0] : '',
+    }));
+    const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
+    Object.keys(dates).sort().forEach(s => {
+      $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s));
+    });
+    fromHash();
+  })
+  .catch(() => {
+    $('out').innerHTML = '<p class="empty-state">無法載入分錄資料，請重新整理。</p>';
+  });
 
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  $('q').value = p.get('q') || ''; $('src').value = p.get('src') || '';
+  $('q').value = p.get('q') || '';
+  $('src').value = p.get('src') || '';
+  activeKind = p.get('kind') || '';
+  activeCtx = p.get('ctx') || '';
+  $('q-clear').hidden = !$('q').value;
   render();
 }
-// 換制度／從總覽點進去留下瀏覽紀錄（上一頁回總覽）；打字只取代，不洗紀錄
+
 function go(push) {
-  const h = '#' + new URLSearchParams({ q: $('q').value, src: $('src').value });
-  if (h !== location.hash) history[push ? 'pushState' : 'replaceState'](null, '', h);
+  const params = new URLSearchParams();
+  if ($('q').value) params.set('q', $('q').value);
+  if ($('src').value) params.set('src', $('src').value);
+  if (activeKind && !$('src').value) params.set('kind', activeKind);
+  if (activeCtx && $('src').value) params.set('ctx', activeCtx);
+  const s = params.toString();
+  const h = s ? '#' + s : '';
+  if (h !== location.hash) history[push ? 'pushState' : 'replaceState'](null, '', h || location.pathname + location.search);
+  $('q-clear').hidden = !$('q').value;
   render();
 }
 addEventListener('popstate', fromHash);
 
-// 「借:銀行存款」「貸:應收利息」只比對該側科目；其他詞比對全文
+// 支援：借:xxx、貸:xxx、科目:xxx、-排除、a|b（或）
 function parse(q) {
-  return q.trim().split(/\s+/).filter(Boolean).map(t => {
-    const m = t.match(/^([借貸])[:：]?(.+)$/);
-    return m && /[:：]/.test(t) ? { side: m[1] === '借' ? 'drf' : 'crf', t: flat(m[2]) } : { side: 'hay', t: flat(t) };
+  return q.trim().split(/\s+/).filter(Boolean).map(raw => {
+    const neg = raw.startsWith('-') && raw.length > 1;
+    const t = neg ? raw.slice(1) : raw;
+    const m = t.match(/^(借|貸|科目)[:：](.+)$/);
+    const side = m ? (m[1] === '借' ? 'drf' : m[1] === '貸' ? 'crf' : 'acc') : 'hay';
+    const alts = (m ? m[2] : t).split('|').map(flat).filter(Boolean);
+    return { neg, side, alts };
+  }).filter(x => x.alts.length);
+}
+
+function matchRow(r, terms) {
+  return terms.every(({ neg, side, alts }) => {
+    const ok = side === 'acc'
+      ? alts.some(w => r.drf.includes(w) || r.crf.includes(w))
+      : alts.some(w => r[side].includes(w));
+    return neg ? !ok : ok;
   });
+}
+
+function splitSrcName(s) {
+  const i = s.indexOf(' ');
+  return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ['', s];
+}
+
+// 將分錄欄的借／貸科目轉為可點擊反查（外觀保持純淨文字，僅 hover 淡底線）
+function formatEntry(s, hl) {
+  return s.split('\n').map(line => {
+    const m = line.match(/^(\s*[(（]?)(借或貸|借|貸)([)）]?\s*[:：]?\s*)(\S.*)$/);
+    if (!m) return hl(line);
+    const [, lead, lab, sep, rest] = m;
+    const cls = lab === '貸' ? 'cr' : 'dr';
+    // 截到右側備註欄（兩格以上空白）之前作為科目名
+    const sp = rest.search(/\s{2,}/);
+    const accPart = sp > 0 ? rest.slice(0, sp) : rest;
+    const tail = sp > 0 ? rest.slice(sp) : '';
+    const cleanAcc = accPart.replace(/\s+\S*傳票.*$/, '').replace(/\s+同左$/, '').trim();
+    const accHtml = cleanAcc.length >= 2 && !/^[(（]?不[做作]/.test(cleanAcc)
+      ? `<span class="acc" data-acc="${esc(cleanAcc)}" title="點擊反查此科目">${hl(accPart)}</span>`
+      : hl(accPart);
+    return `${esc(lead)}<span class="${cls}">${esc(lab)}</span>${esc(sep)}${accHtml}${hl(tail)}`;
+  }).join('\n');
 }
 
 function render() {
   const terms = parse($('q').value);
   const src = $('src').value;
   if (!terms.length && !src) return overview();
-  const hits = rows.filter(r => (!src || r.src === src) && terms.every(({ side, t }) => r[side].includes(t)));
-  $('n').textContent = `${hits.length} 筆`;
-  const words = terms.map(x => x.t);
-  const re = words.length && new RegExp(words.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g');
-  const hl = s => re ? esc(s).replace(re, m => `<mark>${m}</mark>`) : esc(s);
-  // 借/貸 上色（在 highlight 之後處理，避免破壞 <mark>）
-  const entry = s => hl(s).replace(/^(\s*[(（]?)(借)/gm, '$1<span class="dr">$2</span>').replace(/^(\s*[(（]?)(貸)/gm, '$1<span class="cr">$2</span>');
-  const shown = src ? hits : hits.slice(0, CAP);
-  const wide = Math.max(1, ...shown.map(r => (r.cols || []).length));
-  let html = `<table class="ent"><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${'<th>其他欄（預算科目／備註）</th>'.repeat(wide - 1)}</tr></thead><tbody>`;
-  let last = '';
-  for (const r of shown) {
-    if (r.src !== last) html += `<tr class="grp"><th colspan="${2 + wide}">${esc(last = r.src)}${r.date ? ` <span class="meta">${/^\d/.test(r.date) ? '核定 ' : ''}${esc(r.date)}</span>` : ''}${r.ocr ? ' <span class="meta">（掃描檔 OCR，可能有誤字，請對照原檔）</span>' : ''}</th></tr>`;
-    const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
-    html += r.cols
-      ? `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}${hl(r.desc)}<details class="raw"><summary>原文</summary><pre>${entry(r.text)}</pre></details></td>` +
-        Array.from({ length: wide }, (_, i) => `<td${r.cols[i] ? '' : ' class="empty"'}>${r.cols[i] ? `<pre>${entry(r.cols[i])}</pre>` : ''}</td>`).join('') + '</tr>'
-      : `<tr><td class="no">${esc(r.no)}</td><td class="desc">${ctx}</td><td colspan="${wide}"><pre>${entry(r.text)}</pre></td></tr>`;
+
+  // 先依搜尋條件與制度篩出底層清單（用來統計基金別或大類筆數）
+  const baseHits = rows.filter(r => (!src || r.src === src) && matchRow(r, terms));
+
+  // 1) 跨制度搜尋：提供基金別篩選
+  let filterBar = '';
+  let hits = baseHits;
+  if (!src) {
+    const kCounts = Object.fromEntries(KIND.map(([k]) => [k, baseHits.filter(r => r.src.startsWith(k)).length]));
+    const activeKinds = KIND.filter(([k]) => kCounts[k] > 0);
+    if (activeKind && !kCounts[activeKind]) activeKind = '';
+    if (activeKinds.length > 1) {
+      filterBar = `<div class="filter-tabs" role="group" aria-label="基金類別篩選">` +
+        `<button type="button" class="filter-btn" data-kind="" aria-pressed="${!activeKind}">全部<span>${baseHits.length}</span></button>` +
+        activeKinds.map(([k, label]) =>
+          `<button type="button" class="filter-btn" data-kind="${k}" aria-pressed="${activeKind === k}">${label}<span>${kCounts[k]}</span></button>`
+        ).join('') + `</div>`;
+    }
+    if (activeKind) hits = baseHits.filter(r => r.src.startsWith(activeKind));
+  } else {
+    // 2) 單一制度：自動依頂層 ctx 提供大類篩選
+    const ctxOrder = [];
+    const ctxCounts = {};
+    for (const r of baseHits) {
+      if (!r.topCtx) continue;
+      if (!(r.topCtx in ctxCounts)) ctxOrder.push(r.topCtx);
+      ctxCounts[r.topCtx] = (ctxCounts[r.topCtx] || 0) + 1;
+    }
+    if (activeCtx && !ctxCounts[activeCtx]) activeCtx = '';
+    if (ctxOrder.length >= 2 && ctxOrder.length <= 16) {
+      filterBar = `<div class="filter-tabs" role="group" aria-label="章節大類篩選">` +
+        `<button type="button" class="filter-btn" data-ctx="" aria-pressed="${!activeCtx}">全部<span>${baseHits.length}</span></button>` +
+        ctxOrder.map(c =>
+          `<button type="button" class="filter-btn" data-ctx="${esc(c)}" title="${esc(c)}" aria-pressed="${activeCtx === c}">${esc(c)}<span>${ctxCounts[c]}</span></button>`
+        ).join('') + `</div>`;
+    }
+    if (activeCtx) hits = baseHits.filter(r => r.topCtx === activeCtx);
   }
-  $('out').innerHTML = html + '</tbody></table>' +
-    (shown.length < hits.length ? `<p class="meta">僅顯示前 ${CAP} 筆，請加關鍵字或選定會計制度。</p>` : '');
+
+  $('n').textContent = `${hits.length.toLocaleString()} 筆`;
+
+  const words = terms.filter(x => !x.neg).flatMap(x => x.alts);
+  const re = words.length
+    ? new RegExp(words.map(t => [...t].map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*')).join('|'), 'g')
+    : null;
+  const hl = s => {
+    if (!re) return esc(s);
+    let out = '', last = 0;
+    for (const m of s.matchAll(re)) {
+      out += esc(s.slice(last, m.index)) + `<mark>${esc(m[0])}</mark>`;
+      last = m.index + m[0].length;
+    }
+    return out + esc(s.slice(last));
+  };
+
+  const shown = src ? hits : hits.slice(0, CAP);
+  const grpCounts = {};
+  for (const r of shown) grpCounts[r.src] = (grpCounts[r.src] || 0) + 1;
+  const multiGrp = !src && Object.keys(grpCounts).length > 1;
+
+  const bar = `<div class="view-bar">
+    <button type="button" class="back-btn" id="back-ov">← 全部會計制度</button>
+    <div class="view-bar-right">${multiGrp ? '<button type="button" class="text-btn" id="toggle-all" data-collapsed="0">全部收合</button>' : ''}</div>
+  </div>${filterBar}`;
+
+  if (!hits.length) {
+    $('out').innerHTML = bar + '<p class="empty-state">查無符合的分錄釋例。</p>';
+    return;
+  }
+
+  const wide = Math.max(1, ...shown.map(r => (r.cols || []).length));
+  const extraHeads = Array.from({ length: wide - 1 }, (_, i) => `<th>${i === 0 ? '預算科目／備註' : '憑證／其他'}</th>`).join('');
+  let html = bar + `<table class="ent${wide === 1 ? ' single-col' : ''}"><thead><tr><th>項次</th><th>交易事項</th><th>會計分錄</th>${extraHeads}</tr></thead><tbody>`;
+  let last = '';
+  let grpIdx = -1;
+  shown.forEach((r, idx) => {
+    if (r.src !== last) {
+      last = r.src;
+      grpIdx++;
+      const dateStr = r.date ? ((/^\d/.test(r.date) ? '核定 ' : '') + r.date) : '';
+      const ocrStr = r.ocr ? '・掃描檔 OCR，請對照原檔' : '';
+      const meta = [dateStr + ocrStr, multiGrp ? `${grpCounts[r.src]} 筆` : ''].filter(Boolean).join('・');
+      html += `<tr class="grp" data-grp="${grpIdx}"><th colspan="${2 + wide}"><div class="grp-row">` +
+        (multiGrp
+          ? `<button type="button" class="grp-toggle" data-toggle-grp="${grpIdx}" aria-expanded="true"><span class="grp-caret">▾</span><span>${esc(r.src)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span></button>` +
+            `<button type="button" class="grp-focus" data-focus-src="${esc(r.src)}">只看此制度</button>`
+          : `<span>${esc(r.src)}${meta ? `<span class="grp-meta">${esc(meta)}</span>` : ''}</span>`) +
+        `</div></th></tr>`;
+    }
+    const ctx = r.ctx ? `<span class="ctx">${hl(r.ctx)}</span>` : '';
+    if (r.cols) {
+      html += `<tr data-grp-row="${grpIdx}">
+        <td class="no">${esc(r.no)}</td>
+        <td class="desc">${ctx}${hl(r.desc || '')}<div class="row-actions"><details class="raw"><summary>檢視原文</summary><pre>${formatEntry(r.text, hl)}</pre></details><button type="button" class="copy-btn" data-copy="${idx}">複製分錄</button></div></td>
+        <td class="entry-cell"><pre>${formatEntry(r.cols[0] || '', hl)}</pre></td>` +
+        Array.from({ length: wide - 1 }, (_, i) => {
+          const val = r.cols[i + 1];
+          return `<td class="${val ? 'extra-cell' : 'empty'}">${val ? `<pre>${formatEntry(val, hl)}</pre>` : ''}</td>`;
+        }).join('') + `</tr>`;
+    } else {
+      html += `<tr data-grp-row="${grpIdx}">
+        <td class="no">${esc(r.no)}</td>
+        <td class="desc">${ctx}</td>
+        <td class="entry-cell" colspan="${wide}"><pre>${formatEntry(r.text, hl)}</pre></td>
+      </tr>`;
+    }
+  });
+  html += '</tbody></table>' +
+    (shown.length < hits.length ? `<p class="cap-note">目前顯示前 ${CAP} 筆，可加上關鍵字、基金別或指定會計制度縮小範圍。</p>` : '');
+  $('out').innerHTML = html;
+  $('out')._shown = shown;
 }
 
-// 載入時（無關鍵字、未選制度）：依基金類別列出各會計制度、核定日期、筆數，點選即篩選
 function overview() {
   const by = {};
   for (const r of rows) (by[r.src] ??= { date: r.date, n: 0, ocr: r.ocr }).n++;
   const names = Object.keys(by).sort();
-  $('n').textContent = `${names.length} 個會計制度・${rows.length} 筆`;
-  $('out').innerHTML = `<p class="meta">輸入關鍵字搜尋全部分錄釋例（例：<code>應收股利</code>；只查借方或貸方：<code>借:銀行存款 貸:應收利息</code>），或點選下列會計制度瀏覽。</p>` +
-    Object.entries(KIND).map(([k, label]) => {
-      const list = names.filter(s => s.startsWith(k));
-      return list.length ? `<h2>${label}（${list.length}）</h2><table class="ov"><tbody>` + list.map(s =>
-        `<tr><td><a href="#" data-src="${esc(s)}">${esc(s)}</a>${by[s].ocr ? ' <span class="meta">OCR</span>' : ''}</td>` +
-        `<td class="meta">${by[s].date ? (/^\d/.test(by[s].date) ? '核定 ' : '') + esc(by[s].date) : '—'}</td>` +
-        `<td class="meta num">${by[s].n} 筆</td></tr>`).join('') + '</tbody></table>' : '';
-    }).join('');
-}
-$('out').addEventListener('click', e => {
-  const a = e.target.closest('[data-src]');
-  if (a) { e.preventDefault(); $('src').value = a.dataset.src; go(true); scrollTo(0, 0); }
-});
-let t; $('q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => go(false), 150); });
-$('src').addEventListener('change', () => go(true));
+  $('n').textContent = `${names.length} 制度・${rows.length.toLocaleString()} 筆`;
 
-// service worker 發現新版時提示（不提示的話要重新整理兩次才看到新版）
+  const counts = Object.fromEntries(KIND.map(([k]) => [k, names.filter(s => s.startsWith(k)).length]));
+  const kindTabs = `<div class="filter-tabs" role="group" aria-label="基金類別篩選">` +
+    `<button type="button" class="filter-btn" data-kind="" aria-pressed="${!activeKind}">全部<span>${names.length}</span></button>` +
+    KIND.map(([k, label]) => counts[k]
+      ? `<button type="button" class="filter-btn" data-kind="${k}" aria-pressed="${activeKind === k}">${label}<span>${counts[k]}</span></button>`
+      : '').join('') +
+    `</div>`;
+
+  const sections = KIND
+    .filter(([k]) => !activeKind || activeKind === k)
+    .map(([k, label]) => {
+      const list = names.filter(s => s.startsWith(k));
+      if (!list.length) return '';
+      return `<section class="ov-section"><h2>${label}<span>${list.length}</span></h2><table class="ov"><tbody>` +
+        list.map(s => {
+          const [code, title] = splitSrcName(s);
+          const dateTxt = by[s].date ? ((/^\d/.test(by[s].date) ? '核定 ' : '') + esc(by[s].date)) : '—';
+          return `<tr>
+            <td><a href="#src=${encodeURIComponent(s)}" data-src="${esc(s)}">${code ? `<span class="ov-code">${esc(code)}</span>` : ''}${esc(title)}</a>${by[s].ocr ? '<span class="ov-note">OCR</span>' : ''}</td>
+            <td class="ov-date">${dateTxt}</td>
+            <td class="ov-num">${by[s].n} 筆</td>
+          </tr>`;
+        }).join('') + `</tbody></table></section>`;
+    }).join('');
+
+  $('out').innerHTML =
+    `<div class="syntax-bar"><span>檢索語法：空白「且」、<code>|</code>「或」、<code>-詞</code> 排除；<code>借:科目</code>、<code>貸:科目</code>、<code>科目:名稱</code> 限定欄位</span></div>` +
+    kindTabs + sections;
+}
+
+$('out').addEventListener('click', e => {
+  const srcLink = e.target.closest('[data-src]');
+  if (srcLink) {
+    e.preventDefault();
+    $('src').value = srcLink.dataset.src;
+    activeCtx = '';
+    go(true);
+    scrollTo(0, 0);
+    return;
+  }
+  const focusSrc = e.target.closest('[data-focus-src]');
+  if (focusSrc) {
+    $('src').value = focusSrc.dataset.focusSrc;
+    activeCtx = '';
+    go(true);
+    scrollTo(0, 0);
+    return;
+  }
+  const kindBtn = e.target.closest('[data-kind]');
+  if (kindBtn) {
+    activeKind = kindBtn.dataset.kind;
+    go(false);
+    return;
+  }
+  const ctxBtn = e.target.closest('[data-ctx]');
+  if (ctxBtn) {
+    activeCtx = ctxBtn.dataset.ctx;
+    go(false);
+    return;
+  }
+  if (e.target.closest('#back-ov')) {
+    $('q').value = '';
+    $('src').value = '';
+    activeCtx = '';
+    go(true);
+    scrollTo(0, 0);
+    return;
+  }
+  const accEl = e.target.closest('[data-acc]');
+  if (accEl) {
+    $('src').value = '';
+    activeCtx = '';
+    $('q').value = `科目:${accEl.dataset.acc}`;
+    go(true);
+    scrollTo(0, 0);
+    return;
+  }
+  const grpBtn = e.target.closest('[data-toggle-grp]');
+  if (grpBtn) {
+    const id = grpBtn.dataset.toggleGrp;
+    const hdr = grpBtn.closest('tr.grp');
+    const collapsed = hdr.classList.toggle('collapsed');
+    grpBtn.setAttribute('aria-expanded', String(!collapsed));
+    document.querySelectorAll(`tr[data-grp-row="${id}"]`).forEach(tr => tr.classList.toggle('grp-hidden', collapsed));
+    return;
+  }
+  const toggleAll = e.target.closest('#toggle-all');
+  if (toggleAll) {
+    const collapse = toggleAll.dataset.collapsed === '0';
+    toggleAll.dataset.collapsed = collapse ? '1' : '0';
+    toggleAll.textContent = collapse ? '全部展開' : '全部收合';
+    document.querySelectorAll('tr.grp').forEach(tr => {
+      tr.classList.toggle('collapsed', collapse);
+      tr.querySelector('.grp-toggle')?.setAttribute('aria-expanded', String(!collapse));
+    });
+    document.querySelectorAll('tr[data-grp-row]').forEach(tr => tr.classList.toggle('grp-hidden', collapse));
+    return;
+  }
+  const copyBtn = e.target.closest('[data-copy]');
+  if (copyBtn) {
+    const r = $('out')._shown?.[Number(copyBtn.dataset.copy)];
+    if (!r) return;
+    const text = [r.ctx, `${r.no} ${r.desc || ''}`.trim(), ...(r.cols || [r.text])].filter(Boolean).join('\n');
+    navigator.clipboard?.writeText(text).then(() => {
+      copyBtn.textContent = '已複製';
+      copyBtn.classList.add('copied');
+      setTimeout(() => { copyBtn.textContent = '複製分錄'; copyBtn.classList.remove('copied'); }, 1500);
+    });
+  }
+});
+
+let timer;
+$('q').addEventListener('input', () => {
+  $('q-clear').hidden = !$('q').value;
+  clearTimeout(timer);
+  timer = setTimeout(() => go(false), 150);
+});
+$('q-clear').addEventListener('click', () => {
+  $('q').value = '';
+  go(false);
+  $('q').focus();
+});
+$('src').addEventListener('change', () => {
+  activeCtx = '';
+  go(true);
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement !== $('q') && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) {
+    e.preventDefault();
+    $('q').focus();
+    $('q').select();
+  } else if (e.key === 'Escape' && document.activeElement === $('q')) {
+    if ($('q').value) { $('q').value = ''; go(false); }
+    else $('q').blur();
+  }
+});
+
+const toTop = $('to-top');
+addEventListener('scroll', () => { toTop.hidden = scrollY < 400; }, { passive: true });
+toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
 navigator.serviceWorker?.addEventListener('message', e => {
   if (e.data === 'app-updated') $('upd').hidden = false;
 });

@@ -83,6 +83,80 @@ def table_entries(path: Path) -> list:
     return out
 
 
+# 條文內嵌分錄（無「分錄釋例」表頭，直接「…其分錄如下：\n借：…\n貸：…」）
+INLINE_FILES = {'營05-1 中央存款保險股份有限公司會計制度-1071228'}
+_ITEM_IN = re.compile(r'^\s*([一二三四五六七八九十0]+、|\([一二三四五六七八九十]+\)|\d+\.(?!\d)|\(\d+\)|[A-Z]\.(?![A-Z\d]))')
+_ENT_IN = re.compile(r'^\s*(?:[(（]\d+[)）])?(?:借或貸|借|貸)\s*[:：]')
+
+
+def inline_entries(path: Path) -> list:
+    """條文內嵌分錄 → 項次列。依條／款／目／細目層級建立 ctx，切出說明與分錄。"""
+    lv = lambda no: 0 if no.endswith('、') else 3 if no.startswith('(') and no[1].isdigit() else 1 if no.startswith('(') else 2 if no[0].isdigit() else 4
+    items, cur, ctx = [], None, {}
+    for l in nfkc(text_of(path)).replace('\f', '\n').splitlines():
+        if PAGE.fullmatch(l) or re.match(r'^\s*第[一二三四五六七八九十]+[章節]\s', l):
+            continue
+        if m := _ITEM_IN.match(l):
+            no = m[1]
+            k = lv(no)
+            for j in list(ctx):
+                if j >= k:
+                    del ctx[j]
+            cur = {'no': no, 'lines': [l], 'ctx': [ctx[j] for j in sorted(ctx)]}
+            ctx[k] = cur
+            items.append(cur)
+        elif cur:
+            cur['lines'].append(l)
+
+    def ctx_label(it):
+        ls = [x.strip() for x in it['lines'] if x.strip()]
+        out = []
+        for i, x in enumerate(ls):
+            if _ENT_IN.match(x):
+                break
+            out.append(x[len(it['no']):].strip() if i == 0 and x.startswith(it['no']) else x)
+        return ''.join(out).rstrip(':：')
+
+    out = []
+    for it in items:
+        ls = [x for x in it['lines'] if x.strip()]
+        k = next((i for i, x in enumerate(ls) if _ENT_IN.match(x)), None)
+        if k is None:
+            continue
+        desc = ''.join(
+            (x.strip()[len(it['no']):].strip() if i == 0 and x.strip().startswith(it['no']) else x.strip())
+            for i, x in enumerate(ls[:k])
+        )
+        ent_ls = list(ls[k:])
+        if k == 0 and ent_ls[0].lstrip().startswith(it['no']):
+            s = ent_ls[0].lstrip()
+            ent_ls[0] = ' ' * (len(ent_ls[0]) - len(s) + len(it['no'])) + s[len(it['no']):]
+        ind = min((len(x) - len(x.lstrip()) for x in ent_ls), default=0)
+        col0 = '\n'.join(x[ind:] for x in ent_ls)
+        dr, cr, targets = [], [], []
+        for x in ent_ls:
+            t = x.strip()
+            if m := re.match(r'^(借或貸|借|貸)\s*[:：]\s*(.+)$', t):
+                targets = [dr, cr] if m[1] == '借或貸' else [dr] if m[1] == '借' else [cr]
+                for dst in targets:
+                    dst.append(m[2].strip())
+            elif t == '或' or '。' in t:
+                targets = []
+            elif targets:
+                for dst in targets:
+                    dst[-1] += t
+        out.append({
+            'no': it['no'],
+            'ctx': ' > '.join(filter(None, (ctx_label(c) for c in it['ctx']))),
+            'desc': desc,
+            'text': '\n'.join(ls),
+            'cols': [col0],
+            'dr': dr,
+            'cr': cr,
+        })
+    return out
+
+
 GRID_FILES = {'特15-1 金融監督管理基金會計制度-1091229'}
 GCOLS = [58, 86, 198, 339, 488, 546]   # 特15-1 版面固定：項次｜交易事項｜會計報表科目｜預決算科目｜憑證
 
@@ -163,6 +237,80 @@ def grid_entries(path: Path) -> list:
         o['cols'] = [fmt(o.pop('_ent')), fmt(o.pop('_bud'))] + ([v] if (v := o.pop('_v')) else [])
         o['text'] = '\n'.join([f"{o['no']} {o['desc']}"] + o['cols'])
         o['dr'], o['cr'] = sides(o['cols'][0])
+    return out
+
+
+# 條文內嵌分錄（無「分錄釋例」表頭，直接「…其分錄如下：\n借：…\n貸：…」）
+INLINE_FILES = {'營05-1 中央存款保險股份有限公司會計制度-1071228'}
+_ITEM_IN = re.compile(r'^\s*([一二三四五六七八九十0]+、|\([一二三四五六七八九十]+\)|\d+\.(?!\d)|\(\d+\)|[A-Z]\.(?![A-Z\d]))')
+_ENT_IN = re.compile(r'^\s*(?:[(（]\d+[)）])?(?:借或貸|借|貸)\s*[:：]')
+
+
+def inline_entries(path: Path) -> list:
+    """條文內嵌分錄 → 項次列。依條／款／目／細目層級建立 ctx，切出說明與分錄。"""
+    lv = lambda no: 0 if no.endswith('、') else 3 if no.startswith('(') and no[1].isdigit() else 1 if no.startswith('(') else 2 if no[0].isdigit() else 4
+    items, cur, ctx = [], None, {}
+    for l in nfkc(text_of(path)).replace('\f', '\n').splitlines():
+        if PAGE.fullmatch(l) or re.match(r'^\s*第[一二三四五六七八九十]+[章節]\s', l):
+            continue
+        if m := _ITEM_IN.match(l):
+            no = m[1]
+            k = lv(no)
+            for j in list(ctx):
+                if j >= k:
+                    del ctx[j]
+            cur = {'no': no, 'lines': [l], 'ctx': [ctx[j] for j in sorted(ctx)]}
+            ctx[k] = cur
+            items.append(cur)
+        elif cur:
+            cur['lines'].append(l)
+
+    def ctx_label(it):
+        ls = [x.strip() for x in it['lines'] if x.strip()]
+        out = []
+        for i, x in enumerate(ls):
+            if _ENT_IN.match(x):
+                break
+            out.append(x[len(it['no']):].strip() if i == 0 and x.startswith(it['no']) else x)
+        return ''.join(out).rstrip(':：')
+
+    out = []
+    for it in items:
+        ls = [x for x in it['lines'] if x.strip()]
+        k = next((i for i, x in enumerate(ls) if _ENT_IN.match(x)), None)
+        if k is None:
+            continue
+        desc = ''.join(
+            (x.strip()[len(it['no']):].strip() if i == 0 and x.strip().startswith(it['no']) else x.strip())
+            for i, x in enumerate(ls[:k])
+        )
+        ent_ls = list(ls[k:])
+        if k == 0 and ent_ls[0].lstrip().startswith(it['no']):
+            s = ent_ls[0].lstrip()
+            ent_ls[0] = ' ' * (len(ent_ls[0]) - len(s) + len(it['no'])) + s[len(it['no']):]
+        ind = min((len(x) - len(x.lstrip()) for x in ent_ls), default=0)
+        col0 = '\n'.join(x[ind:] for x in ent_ls)
+        dr, cr, targets = [], [], []
+        for x in ent_ls:
+            t = x.strip()
+            if m := re.match(r'^(借或貸|借|貸)\s*[:：]\s*(.+)$', t):
+                targets = [dr, cr] if m[1] == '借或貸' else [dr] if m[1] == '借' else [cr]
+                for dst in targets:
+                    dst.append(m[2].strip())
+            elif t == '或' or '。' in t:
+                targets = []
+            elif targets:
+                for dst in targets:
+                    dst[-1] += t
+        out.append({
+            'no': it['no'],
+            'ctx': ' > '.join(filter(None, (ctx_label(c) for c in it['ctx']))),
+            'desc': desc,
+            'text': '\n'.join(ls),
+            'cols': [col0],
+            'dr': dr,
+            'cr': cr,
+        })
     return out
 
 
@@ -284,6 +432,8 @@ TEXT_FIX = {'作15-1 原住民族綜合發展基金會計制度，提主計會�
      '借：XX 成本(費用)\n                                           貸：備抵呆帳─應收 XX\n                                               備抵呆帳─催收款項\n'),
     ('借：備抵呆帳─應收 XX\n                                            ─\n',
      '借：備抵呆帳─應收 XX\n                                             備抵呆帳─催收款項\n')],
+    # 原檔行首多一個「.」（「. （6）出售、毀損…」），不修正會併入 (5)
+    '作08-1 國軍退除役官兵安置基金會計制度-1130625': [('. （6）出售、毀損、死亡等事項', '  （6）出售、毀損、死亡等事項')],
     # 原檔項次後多一個「3」（「二十二3上年度決算…」），不修正會把五個例次併成一筆
     '特07-1 航港建設基金會計制度-1091229': [(f'{n}3', f'{n} ') for n in ('二十二', '二十三', '二十四', '二十五', '二十八')]}
 
@@ -307,11 +457,13 @@ def extract(txt: str, seg_out: list | None = None):
             lines[i] = ' ' * m.end() + l[m.end():]
     # 圈號拆成兩行：「○」在上、數字在下（作03-3、作04-1）：「○」後的說明移到數字那行（歸該子項），「○」去掉
     for i in range(len(lines) - 1):
-        if (m := re.match(r'(\s*)○(.*)$', lines[i])) and (n := re.match(r'(\s*)(\d{1,2})(?=\s)', lines[i + 1])) \
+        if (m := re.match(r'(\s*)○(.*)$', lines[i])) and (n := re.match(r'(\s*)(\d{1,2})(?=\s|$)', lines[i + 1])) \
                 and abs(len(m[1]) - len(n[1])) <= 1 and 1 <= int(n[2]) <= 20:
             rest, nxt = m[2].strip(), lines[i + 1]
             gap = len(nxt) - len(nxt[n.end():].lstrip()) - n.end()
-            if rest and len(rest) + 2 <= gap:   # 塞進數字後的空白，不動到右邊的借貸欄位置
+            if rest and not nxt[n.end():].strip():   # 數字獨佔一行（作03-3、作04-1 ○2／○9）→ 說明直接接在數字後
+                lines[i], lines[i + 1] = '', nxt[:n.end()] + ' ' + rest
+            elif rest and len(rest) + 2 <= gap:   # 塞進數字後的空白，不動到右邊的借貸欄位置
                 lines[i], lines[i + 1] = '', nxt[:n.end()] + ' ' + rest + nxt[n.end() + 1 + len(rest):]
             else:
                 lines[i] = m[1] + ' ' + m[2]
@@ -801,7 +953,8 @@ def main(root):
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
         date = doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name)
         its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES \
-            else grid_entries(p) if p.stem in GRID_FILES else extract(text_of(p))
+            else grid_entries(p) if p.stem in GRID_FILES else inline_entries(p) if p.stem in INLINE_FILES \
+            else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)

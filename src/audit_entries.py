@@ -1,4 +1,3 @@
-import re
 """稽核 entries.json：逐制度對照原檔分錄釋例段，列出可能的抽取問題。
 
 用法: python3 src/audit_entries.py "<會計制度(全) 資料夾>" > audit.md
@@ -17,6 +16,23 @@ sys.path.insert(0, str(Path(__file__).parent))
 import build_entries as b
 
 flat = lambda s: re.sub(r'\s', '', s)
+
+
+def _in_cols(s, cs):
+    """s 是否完整出現在任一欄（允許跨行折行時中間夾入他欄文字，每段至少 2 字或為末段）。"""
+    for c in cs:
+        i, pos = 0, 0
+        while i < len(s):
+            k = len(s)
+            while k > i and s[i:k] not in c[pos:]:
+                k -= 1
+            if k == i or (k - i < 2 and k < len(s)):
+                break
+            pos = c.index(s[i:k], pos) + (k - i)
+            i = k
+        if i == len(s):
+            return True
+    return False
 
 
 def invariants(rows):
@@ -40,8 +56,7 @@ def invariants(rows):
         for x in (r.get('dr') or []) + (r.get('cr') or []):
             cs = [flat(re.sub(r'\S*傳票|\s簿(?=\s|$)', '', c, flags=re.M)) for c in r.get('cols', [])]
             # 兩欄科目交錯時折行只在欄內連續；右欄字插在折行之間時（「…[利息收入」「帳」「]」）逐段比
-            if flat(x) not in t and not any(flat(x) in c for c in cs) \
-                    and not any(all(any(flat(p) in c for c in cs) for p in (x[:k], x[k:])) for k in range(1, len(x))):   # 折行接回：拆成兩段各在原文
+            if flat(x) not in t and not any(flat(x) in c for c in cs) and not _in_cols(flat(x), cs):
                 bad.append((r['src'], r['no'], f'科目不在原文：{x}'))
     return bad
 
@@ -61,7 +76,7 @@ def main(root):
         stem = p.stem if not p.stem[:2].isdigit() else p.parent.name
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem)
         seg = []
-        if p.stem not in b.TABLE_FILES | b.INDENT_FILES | b.GRID_FILES:   # 格線表改由儲存格取，文字版面段落對不上，不比漏行
+        if p.stem not in b.TABLE_FILES | b.INDENT_FILES | b.GRID_FILES | b.INLINE_FILES:   # 格線表／內嵌分錄非表格段落，不比漏行
             b.extract(b.text_of(p), seg)
         es = by.get(name, [])
         hay = flat(''.join(e['text'] + e['ctx'] for e in es))
@@ -88,6 +103,8 @@ def main(root):
         for k, v in issues.items():
             total[k] += len(v)
         if not es and not seg:
+            if re.search(r'(?<!\S)[借貸]\s*[:：]', b.text_of(p)):
+                print(f'## {p.name}｜0 筆｜⚠ 含借貸字樣但未抽到\n')
             continue
         bad = {k: v for k, v in issues.items() if v}
         print(f"## {p.name}｜{len(es)} 筆｜段落 {len(seg)} 行" + ('' if bad else '｜✓'))
