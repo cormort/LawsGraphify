@@ -10,6 +10,9 @@ HEAD = re.compile(r'分\s*錄\s*[釋舉]\s*例\s*$')   # 標題列以「釋例�
 # 行首編號：1、（一）、(1)、一、 ；ponytail: 不還原階層，每個編號一筆
 DR = r'[(（]借[)）]|借\s*[:：]|(?<!\S)借\s+(?=\S)'
 CR = DR.replace('借', '貸')
+# 每頁重複的表頭（「交易事項 會計分錄 記帳憑證」「會計科目 預算科目」…）；單獨的「科目」常是科目名稱斷行，保留
+HDR = re.compile(r'^(交易事項|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
+is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
 ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:、|\s(?=\S)))')
 END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*)?$|^\s*(柒|捌|玖|拾)、')
 
@@ -100,7 +103,7 @@ def extract(txt: str):
     nodr = bool(best) and table_hdr(best) and ndr(best) <= 3
     items, cur, ctx = [], None, {}
     for l in best:
-        if re.fullmatch(r'\s*\d{1,4}\s*', l):   # 頁碼
+        if re.fullmatch(r'\s*\d{1,4}\s*', l) or is_hdr(l):   # 頁碼、頁首表頭
             continue
         m = ITEM.match(l)
         if m:
@@ -168,6 +171,9 @@ def split_cols(text: str, no: str, cuts=None):
     pos = sorted({m.start() for l in lines for m in re.finditer(DR, l)})
     if pos:
         starts = [pos[0]] + [b for a, b in zip(pos, pos[1:]) if b - a > 8]   # 相距 >8 格才算新欄
+        vch = sorted({m.start(1) for l in lines for m in re.finditer(r'\s{2,}(\S{0,4}傳票)', l)})
+        if vch and vch[0] > starts[-1] + 6 and vch[-1] - vch[0] <= 6:   # 傳票欄在最後一個分錄欄右側且對齊
+            starts.append(vch[0])
         cut = [max(0, c - 1) for c in starts]
     elif cuts:
         cut = list(cuts)
@@ -185,8 +191,9 @@ def split_cols(text: str, no: str, cuts=None):
     cols = []
     for a, b in zip(cut, cut[1:]):
         seg = [l[a:b].rstrip() if len(l) > a else '' for l in lines]
-        seg = [x for x in seg if x.strip()]
-        ind = min((len(x) - len(x.lstrip()) for x in seg), default=0)
+        while seg and not seg[0].strip(): seg.pop(0)       # 欄內空行保留，讓傳票對齊所屬的借行
+        while seg and not seg[-1].strip(): seg.pop()
+        ind = min((len(x) - len(x.lstrip()) for x in seg if x.strip()), default=0)
         cols.append('\n'.join(x[ind:] for x in seg))
     out = {'desc': desc, 'cols': cols}
     if pos:
@@ -218,6 +225,9 @@ def main(root):
 
 
 if __name__ == '__main__':
+    assert is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
+    r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
+    assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
     assert sides('借:銀行存款\n  應收利息\n 貸:利息收入      備註') == (['銀行存款', '應收利息'], ['利息收入'])
     assert not re.search(DR, '借保人因解散') and re.search(DR, '(借)應收保費') and re.search(DR, '貸    應收帳款'.replace('貸', '借'))
     assert gutters(['1.  現銷    銀行存款', '          製成品']) == [4, 10]
