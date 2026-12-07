@@ -3,8 +3,9 @@
 用法: python3 src/build_entries.py "<會計制度(全) 資料夾>"
 ponytail: 不拆借/貸欄位，保留 pdftotext -layout 原文；各制度表格版面差異大，拆欄位要逐格式寫規則。
 """
-import json, re, subprocess, sys, tempfile, unicodedata
+import hashlib, json, re, subprocess, sys, tempfile, unicodedata
 from collections import Counter
+from datetime import date
 from pathlib import Path
 
 HEAD = re.compile(r'分\s*錄\s*[釋舉]\s*例\s*$')   # 標題列以「釋例」結尾（目錄列後面有 …… 頁碼）
@@ -923,16 +924,18 @@ def apply_overrides(rows):
 
 def main(root):
     rows = []
+    counts = Counter()
     for p in sorted(Path(root).rglob('*')):
         if p.suffix.lower() not in ('.pdf', '.doc', '.docx'):
             continue
         name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', p.stem if not p.stem[:2].isdigit() else p.parent.name)  # 分冊檔用資料夾名
-        date = doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name)
         its = table_entries(p) if p.stem in TABLE_FILES else indent_entries(p) if p.stem in INDENT_FILES \
             else grid_entries(p) if p.stem in GRID_FILES else inline_entries(p) if p.stem in INLINE_FILES \
             else extract(text_of(p))
         print(f'{len(its):4d}  {p.name}', file=sys.stderr)
-        rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
+        counts[name] += len(its)
+        rows += [{'src': name, 'date': doc_date(p.stem if not p.stem[:2].isdigit() else p.parent.name),
+                  **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)
     _w = [{'no': '15', 'desc': '呆帳之估列15', 'ctx': '', 'text': ''}]; clean_desc(_w); assert _w[0]['desc'] == '呆帳之估列', _w
     _o = [{'ctx': '貳 > 購置動產及設備○1 預付訂購 > ○ 提列準備金', 'text': ''}]; clean_desc(_o); assert _o[0]['ctx'] == '貳 > 購置動產及設備 > 提列準備金', _o
@@ -940,8 +943,18 @@ def main(root):
     _t = [{'ctx': '貳 > 購置土地○1 預先支付土地款時:貸:銀行存款', 'text': ''}]; clean_desc(_t); assert _t[0]['ctx'] == '貳 > 購置土地', _t
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
     apply_overrides(rows)
-    Path(__file__).resolve().parent.parent.joinpath('web/entries.json').write_text(
-        json.dumps(rows, ensure_ascii=False), encoding='utf-8')
+    web = Path(__file__).resolve().parent.parent / 'web'
+    body = json.dumps(rows, ensure_ascii=False)
+    web.joinpath('entries.json').write_text(body, encoding='utf-8')
+    meta = {
+        'generated': date.today().isoformat(),
+        'hash': hashlib.sha1(json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()[:12],
+        'count': len(rows),
+        'sources': dict(sorted(counts.items())),
+        'no_entries': sorted(name for name, n in counts.items() if not n),
+    }
+    web.joinpath('entries_meta.json').write_text(
+        json.dumps(meta, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     print(len(rows), 'entries', file=sys.stderr)
 
 

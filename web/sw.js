@@ -1,4 +1,4 @@
-const CACHE = "laws-v9";
+const CACHE = "laws-v10";
 const DATA = "laws-data";
 const SHELL = ["./", "index.html", "codex.css", "codex.js", "manifest.webmanifest",
                "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
@@ -38,6 +38,10 @@ function refresh(cache, url, before, clientId) {
 self.addEventListener("fetch", event => {
     const url = new URL(event.request.url);
     if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.includes("/laws/")) return;
+    if (url.searchParams.has("fresh")) {   // 資料版本檢查：繞過快取直接問網路
+        event.respondWith(fetch(event.request).catch(() => Response.error()));
+        return;
+    }
     event.respondWith(caches.open(CACHE).then(async cache => {
         const cached = await cache.match(event.request, { ignoreSearch: true });
         const isShellCode = event.request.mode === "navigate" || /\.(?:js|css)$/.test(url.pathname);

@@ -40,6 +40,8 @@ uv run --with pdfplumber python3 src/audit_entries.py '<會計制度(全) 資料
 python3 -c "import sys;sys.path.insert(0,'src');import build_entries as b;exec(open('src/build_entries.py').read().split(\"if __name__ == '__main__':\")[1].split('    main(')[0].replace('\n    ','\n'), b.__dict__);print('ok')"
 ```
 
+建置另寫 `web/entries_meta.json`（`generated`、`hash`、`count`、`sources`、`no_entries`），供頁尾資料日期與更新提示使用。
+
 每筆欄位：`src`（制度名）、`date`（核定日期）、`no`（項次）、`ctx`（上層標題鏈）、`text`（版面原文，搜尋用）、`desc`＋`cols`（拆好的欄，拆不開就沒有，頁面退回顯示 text）、`dr`／`cr`（借方／貸方科目，供「借:科目」查詢）、`ocr`（掃描檔）。
 
 ## 抽取流程與踩過的坑

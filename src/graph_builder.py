@@ -60,13 +60,46 @@ def write_law_files(graph, out_dir):
         with open(os.path.join(out_dir, f"{code}.json"), "w", encoding="utf-8") as f:
             f.write(body)
         laws.append({**law, "hash": hashlib.sha1(body.encode()).hexdigest()[:12]})
-    keep = {f"{law['code']}.json" for law in laws} | {"index.json"}
+    keep = {f"{law['code']}.json" for law in laws} | {"index.json", "bundles"}
     for name in os.listdir(out_dir):
         if name not in keep:
             os.remove(os.path.join(out_dir, name))
     index = {k: v for k, v in graph.items() if k not in ("nodes", "edges")}
     with open(os.path.join(out_dir, "index.json"), "w", encoding="utf-8") as f:
         json.dump({**index, "laws": laws}, f, ensure_ascii=False, indent=1)
+    write_law_bundles(out_dir)
+
+
+BUNDLE_GROUP = 24   # 首次載入：每 24 部法規一個 bundle，8–12 個請求取代 260 個
+
+
+def write_law_bundles(out_dir):
+    """把手機第一次要下載的法規打包成少數幾個檔；之後仍以單一法規檔增量更新。"""
+    index_path = os.path.join(out_dir, "index.json")
+    if not os.path.exists(index_path):
+        return
+    with open(index_path, encoding="utf-8") as f:
+        index = json.load(f)
+    codes = [law["code"] for law in index.get("laws", [])]
+    bundle_dir = os.path.join(out_dir, "bundles")
+    os.makedirs(bundle_dir, exist_ok=True)
+    bundles = []
+    for n, start in enumerate(range(0, len(codes), BUNDLE_GROUP)):
+        chunk = codes[start:start + BUNDLE_GROUP]
+        payload = {}
+        for code in chunk:
+            with open(os.path.join(out_dir, f"{code}.json"), encoding="utf-8") as f:
+                payload[code] = json.load(f)
+        name = f"{n}.json"
+        with open(os.path.join(bundle_dir, name), "w", encoding="utf-8") as f:
+            json.dump({"codes": chunk, "laws": payload}, f, ensure_ascii=False, separators=(",", ":"))
+        bundles.append({"file": name, "codes": chunk})
+    with open(os.path.join(bundle_dir, "manifest.json"), "w", encoding="utf-8") as f:
+        json.dump({"groups": len(bundles), "bundles": bundles}, f, ensure_ascii=False, separators=(",", ":"))
+    keep = {"manifest.json"} | {b["file"] for b in bundles}
+    for name in os.listdir(bundle_dir):
+        if name not in keep:
+            os.remove(os.path.join(bundle_dir, name))
 
 
 DGBAS_PAGE = "https://law.dgbas.gov.tw/LawContent.aspx?id="

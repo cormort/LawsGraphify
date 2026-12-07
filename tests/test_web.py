@@ -80,6 +80,23 @@ def go(page, query):
     })""", quote(query))
 
 
+def test_first_load_uses_law_bundles(browser, base_url):
+    """First visit should fetch a handful of bundles, not one request per law."""
+    context = browser.new_context(service_workers="block")
+    page = context.new_page()
+    urls = []
+    page.on("request", lambda request: urls.append(request.url))
+    try:
+        page.goto(base_url + "#")
+        page.wait_for_selector("details", timeout=30000)
+        assert page.locator("h1").count() == 1
+        assert [u for u in urls if "/laws/bundles/" in u and u.endswith(".json")]
+        law_files = [u for u in urls if "/laws/" in u and u.endswith(".json") and "/bundles/" not in u]
+        assert len(law_files) < 40, f"first load fetched {len(law_files)} law files"
+    finally:
+        context.close()
+
+
 def test_layout_keeps_text_and_citations(page):
     """Line breaks, hanging items and marks may restructure an article, never lose
     a character or a citation link."""

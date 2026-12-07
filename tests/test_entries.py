@@ -5,7 +5,9 @@
 
 import functools
 import http.server
+import json
 import os
+import shutil
 import threading
 from urllib.parse import quote
 
@@ -73,6 +75,64 @@ def test_overview_lists_systems_and_counts(page, base_url):
     assert "制度" in page.inner_text("#n")
     assert page.locator("table.ov").count() >= 5
     assert page.locator("[data-kind]").count() >= 3
+
+
+def test_page_has_h1_and_manifest(page, base_url):
+    open_page(page, base_url)
+    assert page.locator("h1").count() == 1
+    assert page.locator('link[rel="manifest"]').count() == 1
+
+
+def test_theme_and_font_controls(page, base_url):
+    open_page(page, base_url)
+    page.click("#prefs-btn")
+    page.click('[data-theme-opt="dark"]')
+    assert page.evaluate("document.documentElement.dataset.theme") == "dark"
+    before = page.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))")
+    page.click('[data-font="1"]')
+    after = page.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))")
+    assert after == before + 2
+    assert page.evaluate("JSON.parse(localStorage.getItem('theme'))") == "dark"
+
+
+def test_recent_systems_after_leaving_a_system(page, base_url):
+    open_page(page, base_url, "#src=" + quote("作01-1 行政院國家發展基金會計制度"))
+    page.wait_for_selector("table.ent")
+    page.click("#back-ov")
+    page.wait_for_selector("table.ov")
+    assert "最近查看" in page.inner_text(".recent-bar")
+    assert "作01-1" in page.inner_text(".recent-bar")
+
+
+def test_updated_data_offers_reload(browser, tmp_path):
+    """entries_meta.json 的 hash 變了，回到前景時要提示重新載入。"""
+    site = tmp_path / "web"
+    shutil.copytree(WEB, site)
+    server, url = serve(site)
+    context = browser.new_context(service_workers="block")
+    page = context.new_page()
+    try:
+        page.goto(url + "entries.html")
+        page.wait_for_selector("table.ov", timeout=30000)
+        assert page.locator("#upd").is_hidden()
+        path = site / "entries_meta.json"
+        meta = json.loads(path.read_text(encoding="utf-8"))
+        meta["hash"] = "changed-for-test"
+        path.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+        later = os.path.getmtime(path) + 60
+        os.utime(path, (later, later))
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_selector("#upd:not([hidden])")
+    finally:
+        context.close()
+        server.shutdown()
+
+
+def test_overview_notes_systems_without_entries(page, base_url):
+    open_page(page, base_url)
+    note = page.inner_text(".cap-note")
+    assert "沒有分錄內容" in note
+    assert "特08-1" in note
 
 
 def test_search_marks_terms(page, base_url):

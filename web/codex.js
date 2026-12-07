@@ -1705,17 +1705,47 @@ async function fetchOk(path) {
     return response;
 }
 
+async function fetchByBundles(codes, status) {
+    // 第一次載入：抓 8–12 個 bundle，而不是 260 個法規檔；之後仍用單檔增量更新
+    const manifest = await (await fetchOk("laws/bundles/manifest.json")).json();
+    const pos = new Map(codes.map((code, i) => [code, i]));
+    const files = new Array(codes.length);
+    let done = 0;
+    await Promise.all(manifest.bundles.map(async bundle => {
+        const data = await (await fetchOk(`laws/bundles/${bundle.file}`)).json();
+        for (const [code, payload] of Object.entries(data.laws || {})) {
+            const i = pos.get(code);
+            if (i === undefined) continue;
+            files[i] = new Response(JSON.stringify(payload), { headers: { "Content-Type": "application/json" } });
+            done++;
+        }
+        if (status && codes.length > 20) status.textContent = `首次載入法規資料（${done} / ${codes.length} 部）…`;
+    }));
+    const missing = codes.filter((_, i) => !files[i]);
+    if (missing.length) {
+        const res = await Promise.all(missing.map(code => fetchOk(`laws/${code}.json`)));
+        missing.forEach((code, i) => { files[pos.get(code)] = res[i]; });
+    }
+    return files;
+}
+
 async function download(cache, index, codes, removed = []) {
     const status = document.getElementById("loading-status");
-    const files = new Array(codes.length);
-    const BATCH = 16;
-    let done = 0;
-    for (let i = 0; i < codes.length; i += BATCH) {
-        const chunk = codes.slice(i, i + BATCH);
-        const resChunk = await Promise.all(chunk.map(code => fetchOk(`laws/${code}.json`)));
-        resChunk.forEach((res, j) => { files[i + j] = res; });
-        done += chunk.length;
-        if (status && codes.length > 20) status.textContent = `首次載入法規資料（${done} / ${codes.length} 部）…`;
+    let files = null;
+    if (codes.length > 50) {
+        try { files = await fetchByBundles(codes, status); } catch { files = null; }
+    }
+    if (!files) {
+        files = new Array(codes.length);
+        const BATCH = 16;
+        let done = 0;
+        for (let i = 0; i < codes.length; i += BATCH) {
+            const chunk = codes.slice(i, i + BATCH);
+            const resChunk = await Promise.all(chunk.map(code => fetchOk(`laws/${code}.json`)));
+            resChunk.forEach((res, j) => { files[i + j] = res; });
+            done += chunk.length;
+            if (status && codes.length > 20) status.textContent = `首次載入法規資料（${done} / ${codes.length} 部）…`;
+        }
     }
     const changed = (await Promise.all(files.map((file, i) => changedArticles(cache, codes[i], file)))).flat();
     await Promise.all(files.map((file, i) => cache.put(`laws/${codes[i]}.json`, file)));

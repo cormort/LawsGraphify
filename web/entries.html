@@ -6,6 +6,10 @@
 <title>會計制度分錄釋例 — 歲計會計隨身法典</title>
 <meta name="description" content="各基金與事業會計制度的分錄釋例查詢：依交易事項、借貸科目、制度搜尋，可離線使用。">
 <meta name="theme-color" content="#f6f5f0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="分錄釋例">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>
@@ -18,7 +22,7 @@
 </script>
 <style>
   :root {
-    --fs: 15px;
+    --fs: 17px;
     --bg: #f6f5f0;
     --surface: #ffffff;
     --surface-2: #efede6;
@@ -74,6 +78,7 @@
   }
 
   * { box-sizing: border-box; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
   html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
@@ -118,7 +123,7 @@
   .tabs a {
     padding: 5px 10px;
     border-radius: 6px;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--muted);
     white-space: nowrap;
@@ -133,6 +138,31 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
+  .nav-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .tool {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 34px; min-height: 32px; padding: 0 9px;
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    background: var(--surface); color: var(--text); font-size: 13.5px;
+  }
+  .tool:hover { background: var(--surface-2); }
+  .prefs-anchor { position: relative; }
+  .prefs-menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30;
+    width: 260px; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / .14);
+  }
+  .pref-row { display: flex; align-items: center; gap: 6px; margin: 8px 0; font-size: 13.5px; }
+  .pref-row:first-child { margin-top: 0; }
+  .pref-row > span:first-child { min-width: 2.6em; color: var(--muted); }
+  .pref-row #font-display { min-width: 3.2em; text-align: center; font-variant-numeric: tabular-nums; }
+  .seg { display: flex; gap: 2px; margin-left: auto; }
+  .seg button {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 3px 8px; border-radius: 5px; font-size: 13px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
   .controls {
     display: flex;
@@ -156,7 +186,7 @@
     border: 0;
     background: transparent;
     padding: 7px 10px;
-    font-size: 15px;
+    font-size: 16px;
     outline: none;
   }
   #q::-webkit-search-cancel-button { display: none; }
@@ -364,7 +394,7 @@
     background: var(--surface);
     border-top: 1px solid var(--border-strong);
     border-bottom: 1px solid var(--border-strong);
-    font-size: 14.5px;
+    font-size: .91em;
   }
   table.ent thead th {
     position: sticky;
@@ -447,7 +477,7 @@
     white-space: nowrap;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
-    font-size: 13.5px;
+    font-size: .87em;
   }
   td.desc {
     width: 33%;
@@ -456,7 +486,7 @@
   table.ent.single-col td.desc { width: 38%; }
   .ctx {
     display: block;
-    font-size: 12.5px;
+    font-size: .8em;
     color: var(--muted);
     margin-bottom: 2px;
     line-height: 1.45;
@@ -472,7 +502,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-family: ui-monospace, "SF Mono", "Sarasa Mono TC", "Noto Sans Mono CJK TC", Menlo, monospace;
-    font-size: 13.5px;
+    font-size: .85em;
     line-height: 1.6;
   }
   .dr { color: var(--dr); font-weight: 600; }
@@ -546,11 +576,32 @@
     color: var(--muted);
   }
 
+  .recent-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin: 0 0 14px; font-size: 13px; color: var(--muted);
+  }
+  .recent-bar a {
+    padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px;
+    color: var(--text); background: var(--surface); text-decoration: none;
+    max-width: 15em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .recent-bar a:hover { border-color: var(--accent); color: var(--accent); }
+
+  .skeleton { padding: 8px 0; }
+  .skel-card {
+    height: 96px; margin-bottom: 10px; border-radius: 8px;
+    background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface) 37%, var(--surface-2) 63%);
+    background-size: 400% 100%; animation: shimmer 1.3s ease-in-out infinite;
+  }
+  @keyframes shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel-card { animation: none; } }
+
   footer {
     padding: 0 16px 32px;
     font-size: 12.5px;
     color: var(--faint);
   }
+  footer p { margin: 4px 0; }
 
   #to-top {
     position: fixed;
@@ -568,13 +619,28 @@
   #to-top:hover { color: var(--text); background: var(--surface-2); }
 
   /* Mobile */
+  @media (min-width: 1100px) {
+    .topbar { padding-left: 32px; padding-right: 32px; }
+    main { padding-left: 32px; padding-right: 32px; }
+  }
+
   @media (max-width: 720px) {
     .topbar { padding: max(8px, env(safe-area-inset-top)) 12px 10px; }
     main { padding: 12px 12px 44px; }
+    .nav-row { gap: 8px; margin-bottom: 8px; }
+    .tabs { flex: 1; min-width: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs a { font-size: 14px; padding: 5px 6px; }
+    .tabs .icon { display: none; }
+    .count { font-size: 12px; }
+    .tool { min-width: 32px; min-height: 30px; padding: 0 7px; }
     .controls { flex-direction: column; align-items: stretch; }
     #src { width: 100%; max-width: none; min-width: 0; }
     .kbd { display: none; }
     .filter-btn, .back-btn { padding: 7px 12px; }
+    .grp-row { flex-wrap: wrap; gap: 4px 10px; }
+    .grp-toggle { flex: 1 1 100%; }
+    .grp-focus { margin-left: auto; font-size: 12px; }
     table.ent thead { display: none; }
     table.ent, table.ent tbody, table.ent tr, table.ent td, table.ent th { display: block; width: auto; }
     table.ent { background: transparent; border: 0; }
@@ -618,23 +684,59 @@
     }
     table.ent td.empty { display: none; }
     .copy-btn { opacity: 1; }
-    td.ov-date { width: auto; font-size: 12px; }
-    td.ov-num { width: auto; font-size: 12px; }
-    .ov-code { display: block; margin: 0 0 2px; }
+    table.ov, table.ov tbody, table.ov tr, table.ov td { display: block; width: auto; }
+    table.ov { border: 0; background: transparent; }
+    table.ov tr {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 6px; margin-bottom: 8px; padding: 9px 12px;
+    }
+    table.ov tr:hover td { background: transparent; }
+    table.ov td { border: 0; padding: 0; }
+    table.ov td.ov-date, table.ov td.ov-num { display: inline-block; width: auto; margin: 4px 12px 0 0; font-size: 12px; text-align: left; }
+    .ov-code { display: inline; min-width: 0; margin: 0 4px 0 0; }
+    table.ov a { font-size: 16px; }
+  }
+
+  @media (max-width: 560px) {
+    .nav-row { flex-wrap: wrap; }
+    .tabs { flex: 1 1 100%; }
+    .nav-tools { margin-left: auto; }
   }
 </style>
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-inner">
+    <h1 class="sr-only">會計制度分錄釋例</h1>
     <div class="nav-row">
       <nav class="tabs" aria-label="法規分類">
-        <a href="index.html">主計法規</a>
-        <a href="index.html#%E5%9F%BA%E9%87%91">收支辦法</a>
-        <a href="index.html#%E5%85%B6%E4%BB%96">其他</a>
-        <a href="entries.html" aria-current="page">會計制度</a>
+        <a href="index.html"><span class="icon">📖 </span>主計法規</a>
+        <a href="index.html#%E5%9F%BA%E9%87%91"><span class="icon">💰 </span>收支辦法</a>
+        <a href="index.html#%E5%85%B6%E4%BB%96"><span class="icon">📚 </span>其他</a>
+        <a href="entries.html" aria-current="page"><span class="icon">🧾 </span>會計制度</a>
       </nav>
-      <span id="n" class="count" role="status" aria-live="polite"></span>
+      <div class="nav-tools">
+        <span id="n" class="count" role="status" aria-live="polite"></span>
+        <div class="prefs-anchor">
+          <button class="tool" type="button" id="prefs-btn" aria-label="顯示設定" aria-expanded="false" aria-controls="prefs-menu">Aa ▾</button>
+          <div id="prefs-menu" class="prefs-menu" role="region" aria-label="顯示設定" hidden>
+            <div class="pref-row">
+              <span>字體</span>
+              <button class="tool" type="button" data-font="-1" aria-label="縮小字體">A−</button>
+              <span id="font-display">17px</span>
+              <button class="tool" type="button" data-font="1" aria-label="放大字體">A＋</button>
+            </div>
+            <div class="pref-row">
+              <span>外觀</span>
+              <div class="seg" role="group" aria-label="外觀主題">
+                <button type="button" data-theme-opt="auto">自動</button>
+                <button type="button" data-theme-opt="light">淺色</button>
+                <button type="button" data-theme-opt="dark">深色</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
     <div class="controls">
       <div class="search-box">
@@ -645,13 +747,21 @@
       </div>
       <select id="src" aria-label="會計制度"><option value="">全部會計制度</option></select>
     </div>
-    <p id="upd" hidden>資料已有更新，<a href="javascript:location.reload()">重新載入</a></p>
+    <p id="upd" hidden>資料已有更新，<button type="button" class="back-btn" id="upd-reload">重新載入</button></p>
   </div>
 </header>
 
-<main id="out"><p class="empty-state">資料載入中…</p></main>
+<main id="out" aria-busy="true">
+  <div class="skeleton" aria-hidden="true">
+    <div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div>
+  </div>
+  <p class="empty-state">資料載入中…</p>
+</main>
 
-<footer>資料來源為各基金／事業核定會計制度分錄釋例，正式帳務處理請以核定本原文為準。</footer>
+<footer>
+  <p>資料來源為各基金／事業核定會計制度分錄釋例，正式帳務處理請以核定本原文為準。</p>
+  <p id="meta"></p>
+</footer>
 <button id="to-top" type="button" aria-label="回到頂端" hidden>↑</button>
 
 <script>
@@ -666,10 +776,15 @@ const KIND = [
   ['信', '信託基金'],
 ];
 const CAP = 300;
+const SKELETON = '<div class="skeleton" aria-hidden="true">' +
+  '<div class="skel-card"></div><div class="skel-card"></div><div class="skel-card"></div></div>';
 let rows = [];
 let activeKind = '';
 let activeCtx = '';
 let limit = CAP;
+let meta = null;
+let loading = false;
+let recent = [];
 
 const syncHeaderHeight = () => {
   const h = $('topbar')?.getBoundingClientRect().height;
@@ -677,9 +792,39 @@ const syncHeaderHeight = () => {
 };
 new ResizeObserver(syncHeaderHeight).observe($('topbar'));
 
-fetch('entries.json')
-  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(data => {
+function loadRecent() {
+  try { recent = JSON.parse(localStorage.getItem('entriesRecent')) || []; } catch { recent = []; }
+}
+function rememberSrc(s) {
+  if (!s) return;
+  recent = [s, ...recent.filter(x => x !== s)].slice(0, 6);
+  try { localStorage.setItem('entriesRecent', JSON.stringify(recent)); } catch {}
+}
+
+function renderMeta() {
+  const el = $('meta');
+  if (!el) return;
+  const n = rows.length.toLocaleString();
+  const docs = new Set(rows.map(r => r.src)).size;
+  el.textContent = [
+    meta?.generated ? `資料更新：${meta.generated}` : '',
+    `${docs} 個制度檔・${n} 筆`,
+    meta?.no_entries?.length ? `另有 ${meta.no_entries.length} 個制度檔沒有分錄內容` : '',
+  ].filter(Boolean).join('・');
+}
+
+async function loadEntries() {
+  if (loading) return;
+  loading = true;
+  $('out').setAttribute('aria-busy', 'true');
+  $('out').innerHTML = SKELETON + '<p class="empty-state">資料載入中…</p>';
+  try {
+    const [data, m] = await Promise.all([
+      fetch('entries.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+      fetch('entries_meta.json')
+        .then(r => (r.ok ? r.json() : null)).catch(() => null),
+    ]);
+    meta = m;
     rows = data.map(r => ({
       ...r,
       hay: flat(r.src + r.ctx + r.text),
@@ -687,16 +832,34 @@ fetch('entries.json')
       crf: flat((r.cr || []).join('')),
       topCtx: r.ctx ? r.ctx.split(' > ')[0] : '',
     }));
+    loadRecent();
     const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
     Object.keys(dates).sort().forEach(s => {
       const label = prettySrc(s).full;
       $('src').add(new Option(dates[s] ? `${label}（${dates[s]}）` : label, s));
     });
+    renderMeta();
     fromHash();
-  })
-  .catch(() => {
-    $('out').innerHTML = '<p class="empty-state">無法載入分錄資料，請重新整理。</p>';
-  });
+  } catch (e) {
+    $('out').innerHTML = '<p class="empty-state">無法載入分錄資料，請檢查網路後重試。<br>' +
+      '<button type="button" class="back-btn" id="retry-load">重試</button></p>';
+  } finally {
+    loading = false;
+    $('out').setAttribute('aria-busy', 'false');
+  }
+}
+loadEntries();
+
+function checkDataUpdate() {
+  if (!meta?.hash) return;
+  fetch('entries_meta.json?fresh=1', { cache: 'no-store' })
+    .then(r => (r.ok ? r.json() : null))
+    .then(m => { if (m?.hash && m.hash !== meta.hash) $('upd').hidden = false; })
+    .catch(() => {});
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkDataUpdate();
+});
 
 function fromHash() {
   const p = new URLSearchParams(location.hash.slice(1));
@@ -706,6 +869,7 @@ function fromHash() {
   activeCtx = p.get('ctx') || '';
   $('q-clear').hidden = !$('q').value;
   limit = CAP;
+  if ($('src').value) rememberSrc($('src').value);
   render();
 }
 
@@ -720,6 +884,7 @@ function go(push) {
   if (h !== location.hash) history[push ? 'pushState' : 'replaceState'](null, '', h || location.pathname + location.search);
   $('q-clear').hidden = !$('q').value;
   limit = CAP;
+  if ($('src').value) rememberSrc($('src').value);
   render();
 }
 addEventListener('popstate', fromHash);
@@ -943,9 +1108,21 @@ function overview() {
         }).join('') + `</tbody></table></section>`;
     }).join('');
 
+  const recentNames = recent.filter(x => by[x]).slice(0, 6);
+  const recentBar = recentNames.length
+    ? `<div class="recent-bar"><span>最近查看</span>` + recentNames.map(s => {
+        const { code, title } = prettySrc(s);
+        return `<a href="#src=${encodeURIComponent(s)}" data-src="${esc(s)}">${esc(code ? `${code} ${title}` : title)}</a>`;
+      }).join('') + `</div>`
+    : '';
+  const missing = (meta?.no_entries || []).map(s => prettySrc(s).code).filter(Boolean);
+  const noNote = missing.length
+    ? `<p class="cap-note">另有 ${missing.length} 個制度檔（${missing.join('、')}）沒有分錄內容，未列入。</p>`
+    : '';
+
   $('out').innerHTML =
     `<div class="syntax-bar"><span>檢索語法：空白「且」、<code>|</code>「或」、<code>-詞</code> 排除；<code>借:科目</code>、<code>貸:科目</code>、<code>科目:名稱</code> 限定欄位</span></div>` +
-    kindTabs + sections;
+    recentBar + kindTabs + sections + noNote;
 }
 
 $('out').addEventListener('click', e => {
@@ -1011,6 +1188,10 @@ $('out').addEventListener('click', e => {
     go(true);
     return;
   }
+  if (e.target.closest('#retry-load')) {
+    loadEntries();
+    return;
+  }
   const grpBtn = e.target.closest('[data-toggle-grp]');
   if (grpBtn) {
     const id = grpBtn.dataset.toggleGrp;
@@ -1062,6 +1243,60 @@ $('src').addEventListener('change', () => {
   activeCtx = '';
   go(true);
 });
+$('upd').addEventListener('click', e => {
+  if (e.target.closest('#upd-reload')) location.reload();
+});
+
+// --- Preferences (same localStorage keys as index) ---
+const prefsBtn = $('prefs-btn');
+const prefsMenu = $('prefs-menu');
+function syncPrefs() {
+  let theme = 'auto';
+  try { theme = JSON.parse(localStorage.getItem('theme')) || 'auto'; } catch {}
+  document.querySelectorAll('[data-theme-opt]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.themeOpt === theme)));
+  const fs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')) || 17;
+  $('font-display').textContent = `${Math.round(fs)}px`;
+}
+prefsBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  const open = prefsMenu.hidden;
+  prefsMenu.hidden = !open;
+  prefsBtn.setAttribute('aria-expanded', String(open));
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.prefs-anchor') && !prefsMenu.hidden) {
+    prefsMenu.hidden = true;
+    prefsBtn.setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !prefsMenu.hidden) {
+    prefsMenu.hidden = true;
+    prefsBtn.setAttribute('aria-expanded', 'false');
+    prefsBtn.focus();
+  }
+});
+document.addEventListener('click', e => {
+  const themeOpt = e.target.closest('[data-theme-opt]');
+  if (themeOpt) {
+    const opt = themeOpt.dataset.themeOpt;
+    if (opt === 'auto') { delete document.documentElement.dataset.theme; localStorage.removeItem('theme'); }
+    else { document.documentElement.dataset.theme = opt; localStorage.setItem('theme', JSON.stringify(opt)); }
+    syncPrefs();
+    return;
+  }
+  const font = e.target.closest('[data-font]');
+  if (font) {
+    const root = document.documentElement;
+    const now = parseFloat(getComputedStyle(root).getPropertyValue('--fs')) || 17;
+    const size = Math.min(26, Math.max(14, now + 2 * Number(font.dataset.font)));
+    root.style.setProperty('--fs', size + 'px');
+    localStorage.setItem('fontSize', String(size));
+    syncPrefs();
+  }
+});
+syncPrefs();
 
 document.addEventListener('keydown', e => {
   const acc = e.target.closest?.('[data-acc]');
