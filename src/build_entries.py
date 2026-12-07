@@ -628,6 +628,7 @@ def clean_desc(rows):
         if e.get("ctx"):   # 上層標題同樣去字間空白（特12-1「購 置 或 建 造 -分次驗收」）
             # 帶自身分錄的母項當上層標題時連分錄一起進來（「購置土地○1 預先支付土地款時:貸:銀行存款」）：截到子項標記或借貸前
             e["ctx"] = ' > '.join(re.split(r'○|①|\(1\)|[借貸]:', x)[0].rstrip(':：') or x if re.search(r'[借貸]:', x) else x for x in e["ctx"].split(' > '))
+            e["ctx"] = ' > '.join((x.split('○')[0].rstrip(':：') or x.replace('○', '').strip()) if '○' in x else x for x in e["ctx"].split(' > '))   # 「購置動產及設備○1 預付…」只留母項名
             e["ctx"] = re.sub(r'(?<=之處理)[一二三四五六七八九]$|(?<=之處理)[一二三四五六七八九](?= > )', '', e["ctx"])   # 直書「十\n五」項號殘字（作09-1「代管資產之處理五」）
             e["ctx"] = re.sub(r"(?<=[\u4e00-\u9fff、，,。:：;；()（）「」-]) +(?=[\u4e00-\u9fff、，,。:：;；()（）「」-])", "", e["ctx"])
 
@@ -729,6 +730,16 @@ def tidy_acc(rows):
                 h = re.split(r'\s+', x)[0]
                 if h != x and len(h) >= 3 and not re.search(r'[X×x○]$', h) and not re.match(r'\s*[-－—─(（]', x[len(h):].lstrip()) and k[h] and re.search(r'[一-鿿]$', x):
                     L[i] = h
+    for e in rows:   # 折行的括號註記接回上一科目（「業務成本與費用」「(相關科目)」）
+        for s in ('dr', 'cr'):
+            L, out = e.get(s) or [], []
+            for x in L:
+                if out and re.match(r'[(（]', x):
+                    out[-1] += x
+                else:
+                    out.append(x)
+            if L:
+                e[s] = out
 
 
 def join_wraps(rows):
@@ -793,6 +804,7 @@ def main(root):
         rows += [{'src': name, 'date': date, **it, **({'ocr': 1} if p.stem in OCR_PAGES else {})} for it in its]
     fill_unlabeled(rows); lift_desc(rows); fold_parents(rows); tidy_acc(rows); join_wraps(rows); clean_desc(rows)
     _w = [{'no': '15', 'desc': '呆帳之估列15', 'ctx': '', 'text': ''}]; clean_desc(_w); assert _w[0]['desc'] == '呆帳之估列', _w
+    _o = [{'ctx': '貳 > 購置動產及設備○1 預付訂購 > ○ 提列準備金', 'text': ''}]; clean_desc(_o); assert _o[0]['ctx'] == '貳 > 購置動產及設備 > 提列準備金', _o
     _u = [{'ctx': '代管資產之處理五 > x', 'text': ''}]; clean_desc(_u); assert _u[0]['ctx'] == '代管資產之處理 > x', _u
     _t = [{'ctx': '貳 > 購置土地○1 預先支付土地款時:貸:銀行存款', 'text': ''}]; clean_desc(_t); assert _t[0]['ctx'] == '貳 > 購置土地', _t
     assert rows, f"{root} 抽不到分錄，不覆寫 entries.json"
@@ -804,6 +816,7 @@ def main(root):
 
 if __name__ == '__main__':
     v = [{'dr': ['銀 行 存 款', '財產交易短絀 生短絀時', '累計折舊-XX 設備', '備抵呆帳 — 應收帳款']}, {'cr': ['財產交易短絀']}]
+    w = [{'dr': ['業務成本與費用', '(相關科目)']}]; tidy_acc(w); assert w[0]['dr'] == ['業務成本與費用(相關科目)'], w
     tidy_acc(v); assert v[0]['dr'] == ['銀行存款', '財產交易短絀', '累計折舊-XX 設備', '備抵呆帳 — 應收帳款'], v
     t = [{'dr': ['累計折舊-土地改良', '物']}, {'dr': ['累計折舊-土地改良物']}, {'cr': ['存入保證金', '應付代收款']}]
     u = [{'desc': '收到利息   收入傳票收到'}]; clean_desc(u); assert u[0]['desc'] == '收到利息收到'
