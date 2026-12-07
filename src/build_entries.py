@@ -9,12 +9,16 @@ from pathlib import Path
 HEAD = re.compile(r'分\s*錄\s*[釋舉]\s*例\s*$')   # 標題列以「釋例」結尾（目錄列後面有 …… 頁碼）
 # 行首編號：1、（一）、(1)、一、 ；ponytail: 不還原階層，每個編號一筆
 DR = r'[(（]借[)）]|借\s*[:：]|(?<!\S)借\s+(?=\S)'
-CR = DR.replace('借', '貸')
+# 貸方前不可緊接中文字：原住民基金辦法的「應不予核貸:」曾被當成貸方行（借方不限，OCR 常把說明黏到「借:」前）
+CR = r'[(（]貸[)）]|(?<![\u4e00-\u9fff])貸\s*[:：]|(?<!\S)貸\s+(?=\S)'
 # 每頁重複的表頭（「交易事項 會計分錄 記帳憑證」「會計科目 預算科目」…）；單獨的「科目」常是科目名稱斷行，保留
-HDR = re.compile(r'^(交易事項|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
+HDR = re.compile(r'^(交易事項|交易項目|帳務處理|借|貸|方|例|次|會計事項|會計分錄|預算分錄|分錄|記帳憑證|憑證|備註|會計科目|預算科目|項次|例次|編號|說明|借方|貸方|摘要|會計|預算|事項|科目)+$')
 is_hdr = lambda l: bool(f := re.sub(r'\s', '', l)) and f != '科目' and HDR.match(f) is not None
-ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:、|\s(?=\S)))')
-END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*)?$|^\s*(柒|捌|玖|拾)、')
+PAGE = re.compile(r'\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*')   # 頁碼「119」「–119–」
+FORM = re.compile(r'^\s*格式\s*\d+\s*$')
+SEC = re.compile(r'^\s*([壹貳參肆伍陸][、､].{0,20}?)\s*$')   # 壹、期初類（柒以後是 END）
+ITEM = re.compile(r'^\s{0,14}(\d{1,3}(?=\s|[.、])|[（(]\s*[\d一二三四五六七八九十]+\s*[）)]|[一二三四五六七八九十]+(?:、|\s+(?=\S)))')
+END = re.compile(r'^\s*附\s*錄\s*([一二三四五六七八九十\d]+)\s*([、､：:].*|\s\S.*)?$|^\s*(柒|捌|玖|拾)、')
 
 
 # 掃描檔：只 OCR 分錄釋例那幾頁（PDF 頁碼），結果快取在 data/ocr/，重建時不必再跑
@@ -72,7 +76,8 @@ def text_of(p: Path) -> str:
     return subprocess.run(['pdftotext', '-layout', str(p), '-'], capture_output=True, text=True).stdout
 
 
-def extract(txt: str):
+def extract(txt: str, seg_out: list | None = None):
+    """seg_out：給稽核用，放入選中的分錄釋例段原始行。"""
     lines = unicodedata.normalize('NFKC', txt).replace('\f', '\n').splitlines()  # PDF 常用 CJK 相容字
     # 標題是短行；排除本文「…格式、會計科目及交易事項分錄釋例，如為…」之類提及
     heads = [i for i, l in enumerate(lines) if HEAD.search(l) and len(l.strip()) <= 40
@@ -101,18 +106,41 @@ def extract(txt: str):
     best = next((g for g in segs if ndr(g) >= 3), None) or next((g for g in segs if len(g) > 20 and table_hdr(g)), [])
     # 故宮、債務基金等以縮排表借貸、不寫「借」字
     nodr = bool(best) and table_hdr(best) and ndr(best) <= 3
-    items, cur, ctx = [], None, {}
+    if not nodr:   # 段尾若接了別的附錄（用途別科目表等）卻沒有獨立的「附錄X」行：截到最後一個借貸行後
+        last = max((i for i, l in enumerate(best) if re.search(DR + '|' + CR, l)), default=len(best))
+        tail = next((i for i in range(last + 1, len(best)) if ITEM.match(best[i]) or SEC.match(best[i])), len(best))
+        best = best[:tail]
+    if seg_out is not None:
+        seg_out.extend(best)
+    items, cur, ctx = [], None, []   # ctx：(標號型態, 縮排, 項次或字串) 的堆疊
     for l in best:
-        if re.fullmatch(r'\s*\d{1,4}\s*', l) or is_hdr(l):   # 頁碼、頁首表頭
+        if PAGE.fullmatch(l) or is_hdr(l):   # 頁碼、頁首表頭
+            continue
+        if FORM.match(l) or (END.match(l) and items):   # 「格式 5」「附錄 4 會計簿籍之格式」：後面是表格範例，丟到下個項次為止
+            cur = None
+            continue
+        if sm := SEC.match(l):          # 壹、期初類 → 最上層標題
+            ctx = [('SEC', -1, sm[1].strip())]
             continue
         m = ITEM.match(l)
+        # 「(1)支領時   貸:銀行存款」：標號落在上一筆的貸方行上，仍屬上一筆（否則貸方會被切走）
+        if m and cur and re.search(CR, l) and not re.search(DR, l) \
+                and any(re.search(DR, x) for x in cur['lines']) and not any(re.search(CR, x) for x in cur['lines']):
+            m = None
         if m:
             no = re.sub(r'\s', '', m[1])
-            lv = 0 if no.endswith('、') else 1 if no[0] in '(（' and not no[1].isdigit() else 2 if no[0].isdigit() else 3
-            # 上層標題：同層以下清掉，留下較高層的描述（如「（二）購入金融資產作長期投資」）
-            ctx = {k: v for k, v in ctx.items() if k < lv}
-            cur = {'no': no, 'lines': [l], 'ctx': ' > '.join(ctx[k] for k in sorted(ctx))}
-            ctx[lv] = re.split(r'\s{2,}|借', l.strip()[len(m[1].strip()):].strip())[0][:30]
+            # 層級依出現順序：同型態標號出現過就回到那層（有的制度 1 在 (一) 之上，有的相反）
+            # 同型態且縮排相近（±3）才算同層；數字標號可能在兩層重複出現（2 → (一) → 1）
+            t, ind = mark_type(no), len(l) - len(l.lstrip())
+            sib = next((i for i in range(len(ctx) - 1, -1, -1) if ctx[i][0] == t and abs(ctx[i][1] - ind) <= 3), None)
+            if sib is not None:
+                del ctx[sib:]
+            else:   # 新層：縮排比自己深的舊層收掉
+                while ctx and ctx[-1][0] != 'SEC' and ctx[-1][1] > ind + 1:
+                    ctx.pop()
+            # 存項次本身，輸出時才取其完整說明（標題常斷成數行）
+            cur = {'no': no, 'lines': [l], 'ctx': [v for _, _, v in ctx]}
+            ctx.append((t, ind, cur))
             items.append(cur)
         elif cur:
             cur['lines'].append(l)
@@ -129,9 +157,26 @@ def extract(txt: str):
         body = '\n'.join(it['lines']).rstrip()
         body = re.sub(r'\n(\s*\n)+', '\n', body)
         # 只留有分錄內容者（國軍用科目代號欄、故宮以縮排表借貸，都沒有「借」字）
-        if (nodr and '\n' in body) or re.search(DR + r'|轉帳|傳票|分錄', body):
-            out.append({'no': it['no'], 'ctx': it['ctx'], 'text': body, **(split_cols(body, it['no'], cuts) or {})})
+        # 只留有分錄內容者；上層標題若右欄另有備註（畜產「1.賒購或每月底…詳見例次8」）也留，否則備註會遺失
+        remark = any(re.search(r'\S\s{6,}\S', l.strip()) for l in it['lines'])
+        if (nodr and '\n' in body) or remark or re.search(DR + '|' + CR + r'|轉帳|傳票|分錄|不作|免作', body):
+            out.append({'no': it['no'], 'ctx': ' > '.join(label(v) for v in it['ctx']), 'text': body, **(split_cols(body, it['no'], cuts) or {})})
     return out
+
+
+def mark_type(no: str) -> str:
+    """項次標號型態：一、／一／（一）／1／1.／(1)"""
+    return ('cn、' if no.endswith('、') else 'cn' if no[0] in '一二三四五六七八九十'
+            else 'p' + ('n' if no[1].isdigit() else 'c') if no[0] in '(（'
+            else 'n.' if no.endswith(('.', '、')) else 'n')
+
+
+def label(it) -> str:
+    """上層項次的說明：各行左欄（借、或 2 格以上空白之前）接起來，去掉標號。"""
+    if isinstance(it, str):
+        return it
+    ls = [ITEM.sub('', it['lines'][0], count=1).lstrip().lstrip('.、．')] + it['lines'][1:]   # 先去標號，「(二)   保險費…」標號後的大空白才不會切掉說明
+    return ''.join(re.split(r'\s{2,}|' + DR, l.strip())[0] for l in ls).lstrip('.、． ')
 
 
 def gutters(lines, min_gap=2, ratio=.9):
@@ -155,9 +200,11 @@ def sides(col: str):
     dr, cr, cur = [], [], None
     for l in col.split('\n'):
         t = l.strip()
-        if m := re.match(r'(' + DR + r')\s*', t):
+        t = re.sub(r'^(?:[(（]\d+[)）]|\d+[.、]?)\s*(?=[(（]?[借貸])', '', t)   # 「(1)借:庫存現金」
+        # 允許前面黏 1–3 字（欄切在借貸左邊時帶進的說明尾字，如 OCR 的「減借:」）
+        if (m := re.search(r'(' + DR + r')\s*', t)) and m.start() <= 3:
             cur, t = dr, t[m.end():]
-        elif m := re.match(r'(' + CR + r')\s*', t):
+        elif (m := re.search(r'(' + CR + r')\s*', t)) and m.start() <= 3:
             cur, t = cr, t[m.end():]
         if cur is not None and (t := re.split(r'\s{2,}', t)[0].strip()):   # 右側備註不要
             cur.append(t)
@@ -168,9 +215,12 @@ def split_cols(text: str, no: str, cuts=None):
     """依「借」出現的欄位位置（或表格欄間空白 cuts），把版面文字切成 交易事項 + 一或多個分錄欄。
     ponytail: 以字元索引對齊（pdftotext -layout 一字一格），對不齊的少數制度會退回原文。"""
     lines = text.split('\n')
-    pos = sorted({m.start() for l in lines for m in re.finditer(DR, l)})
+    pos = sorted({m.start() for l in lines for m in re.finditer(r'(?:[(（]\d+[)）])?(?:' + DR + ')', l)})   # 含「(1)借:」的標號
     if pos:
-        starts = [pos[0]] + [b for a, b in zip(pos, pos[1:]) if b - a > 8]   # 相距 >8 格才算新欄
+        # 借、貸位置一起分群（相距 >8 格才算新欄），欄起點取群內最左：有的制度貸方比借方還靠左（訓儲替代役）
+        allp = sorted(set(pos) | {m.start() for l in lines for m in re.finditer(CR, l)})
+        starts = [allp[0]] + [b for a, b in zip(allp, allp[1:]) if b - a > 8]
+        starts = [c for c in starts if any(c <= p_ < c + 9 for p_ in pos)] or starts[:1]   # 只留有借的欄
         vch = sorted({m.start(1) for l in lines for m in re.finditer(r'\s{2,}(\S{0,4}傳票)', l)})
         if vch and vch[0] > starts[-1] + 6 and vch[-1] - vch[0] <= 6:   # 傳票欄在最後一個分錄欄右側且對齊
             starts.append(vch[0])
@@ -186,7 +236,7 @@ def split_cols(text: str, no: str, cuts=None):
     if pos and not desc:   # 「1.一般保險費開單:」在借行上方且與分錄欄同縮排
         first = next(i for i, l in enumerate(lines) if re.search(DR, l))
         desc = ''.join(l.strip() for l in lines[:first])
-        desc = desc[len(no):].strip() if desc.startswith(no) else desc
+        desc = (desc[len(no):].strip() if desc.startswith(no) else desc).lstrip('.、． ')
         lines = lines[first:]
     cols = []
     for a, b in zip(cut, cut[1:]):
@@ -225,11 +275,20 @@ def main(root):
 
 
 if __name__ == '__main__':
-    assert is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
+    assert is_hdr('交 易 事 項          帳 務 處 理    備註') and is_hdr('   借     貸') and PAGE.fullmatch('    –119–') and ITEM.match('五    應收款項') and is_hdr('  交易事項   會計分錄   記帳憑證') and is_hdr('會 計 科 目  預 算 科 目') and not is_hdr('   科目') and not is_hdr('不作分錄')
     r = split_cols('1  投資時   借:應收股利        分錄轉帳傳票\n           貸:投資收益\n         借:銀行存款        收入傳票\n           貸:應收股利', '1')
     assert r['cols'][1].split() == ['分錄轉帳傳票', '收入傳票'] and r['cols'][1].count('\n') == 2 and r['dr'] == ['應收股利', '銀行存款'], r
+    r = split_cols('  3   政府撥入收入。                 借:銀行存款                      借:銀行存款\n                          貸:公庫撥款收入                     貸:公庫撥款收入', '3')
+    assert r['cols'][0].split()[-1] == '貸:公庫撥款收入' and r['cr'] == ['公庫撥款收入'], r
+    assert [mark_type(x) for x in ('一、', '一', '(一)', '(1)', '1', '1.')] == ['cn、', 'cn', 'pc', 'pn', 'n', 'n.']
+    assert END.match('            附錄 4    會計簿籍之格式(示範)') and FORM.match('格式 1')
+    assert sides('減借:資產\n  貸:累積賸餘') == (['資產'], ['累積賸餘'])
+    assert sides('(1)借:庫存現金\n 貸:收入') == (['庫存現金'], ['收入'])
+    assert label({'no': '3', 'lines': ['3.   推廣教育計畫', '     ○收到各種']}) == '推廣教育計畫○收到各種'
+    assert is_hdr('例 交 易 事 項        記 帳 憑 證          帳 務 處 理   備       註')
+    assert label({'no': '(二)', 'lines': ['(二)   保險費開單數之調整:']}) == '保險費開單數之調整:'
     assert sides('借:銀行存款\n  應收利息\n 貸:利息收入      備註') == (['銀行存款', '應收利息'], ['利息收入'])
-    assert not re.search(DR, '借保人因解散') and re.search(DR, '(借)應收保費') and re.search(DR, '貸    應收帳款'.replace('貸', '借'))
+    assert not re.search(CR, '應不予核貸:') and not re.search(DR, '借保人因解散') and re.search(DR, '(借)應收保費') and re.search(DR, '貸    應收帳款'.replace('貸', '借'))
     assert gutters(['1.  現銷    銀行存款', '          製成品']) == [4, 10]
     assert doc_date('特03-1 新住民發展基金會計制度-1091229') == '109.12.29' and doc_date('作03-1 x，提主計會議') == '提主計會議版'
     r = split_cols('  3 收到利息收入        借：銀行存款      借：銀行存款\n                   貸：應收利息      貸：應收利息', '3')

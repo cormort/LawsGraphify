@@ -75,7 +75,7 @@ let rows = [];
 
 fetch('entries.json').then(r => r.json()).then(data => {
   rows = data.map(r => ({ ...r, hay: flat(r.src + r.ctx + r.text),
-    drf: flat((r.dr || []).join('|')), crf: flat((r.cr || []).join('|')) }));
+    drf: flat((r.dr || []).join('')), crf: flat((r.cr || []).join(''))   // 不加分隔：科目名稱常斷成兩行 }));
   const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
   Object.keys(dates).sort().forEach(s => $('src').add(new Option(dates[s] ? `${s}（${dates[s]}）` : s, s)));
   fromHash();

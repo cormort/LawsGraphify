@@ -1,0 +1,67 @@
+"""稽核 entries.json：逐制度對照原檔分錄釋例段，列出可能的抽取問題。
+
+用法: python3 src/audit_entries.py "<會計制度(全) 資料夾>" > audit.md
+只讀不寫 entries.json。檢查：
+  漏行   段落內有內容的行沒出現在任何一筆（被濾掉的項次、第一個項次前的內容）
+  未拆欄 沒有 cols
+  缺貸方 有借方科目卻沒有貸方（或反之），常是拆欄切錯或項次切太細
+  過長   單筆超過 40 行，可能多筆併成一筆
+"""
+import json, re, sys, unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import build_entries as b
+
+flat = lambda s: re.sub(r'\s', '', s)
+
+
+def main(root):
+    rows = json.load(open(Path(__file__).parent.parent / 'web/entries.json'))
+    by = defaultdict(list)
+    for r in rows:
+        by[r['src']].append(r)
+    print('# 分錄釋例稽核\n')
+    total = defaultdict(int)
+    for p in sorted(Path(root).rglob('*')):
+        if p.suffix.lower() not in ('.pdf', '.doc', '.docx'):
+            continue
+        stem = p.stem if not p.stem[:2].isdigit() else p.parent.name
+        name = re.sub(r'-\d{7}$|(-核定)?[-，]提主計會議$', '', stem)
+        seg = []
+        b.extract(unicodedata.normalize('NFKC', b.text_of(p)), seg)
+        es = by.get(name, [])
+        hay = flat(''.join(e['text'] + e['ctx'] for e in es))
+        # 第一個項次前是表前說明（「為應不同觀點…」），不算漏行
+        first = next((i for i, l in enumerate(seg) if b.ITEM.match(l)), len(seg))
+        seg = seg[first:]
+        lost = [l.strip() for l in seg if l.strip() and not b.PAGE.fullmatch(l)
+                and not b.is_hdr(l) and not b.SEC.match(l) and not b.HEAD.search(l)
+                and flat(b.ITEM.sub('', l)).lstrip('.、．') not in hay]   # 上層標題存在 ctx（不含標號）
+        issues = {
+            '漏行': lost,
+            '未拆欄': [e['no'] for e in es if 'cols' not in e],
+            '缺貸方': [e['no'] for e in es if e.get('dr') and not e.get('cr')],
+            '缺借方': [e['no'] for e in es if e.get('cr') and not e.get('dr')],
+            '過長': [f"{e['no']}({e['text'].count(chr(10)) + 1}行)" for e in es if e['text'].count('\n') >= 40],
+        }
+        for k, v in issues.items():
+            total[k] += len(v)
+        if not es and not seg:
+            continue
+        bad = {k: v for k, v in issues.items() if v}
+        print(f"## {p.name}｜{len(es)} 筆｜段落 {len(seg)} 行" + ('' if bad else '｜✓'))
+        for k, v in bad.items():
+            show = v[:8] if k == '漏行' else v[:20]
+            print(f"- **{k}** {len(v)}：" + ('' if k == '漏行' else '、'.join(map(str, show))))
+            if k == '漏行':
+                for l in show:
+                    print(f'  - `{l[:70]}`')
+        print()
+        print(f'{len(es):4d} {sum(map(len, issues.values())):4d}  {p.name}', file=sys.stderr)
+    print('## 合計\n\n' + '\n'.join(f'- {k}：{v}' for k, v in total.items()))
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
