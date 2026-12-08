@@ -105,7 +105,7 @@ button { cursor: pointer; }
 }
 
 .topbar-inner, main, footer {
-    max-width: 1120px;
+    max-width: none;
     margin: 0 auto;
 }
 
@@ -594,7 +594,7 @@ h4 { font-size: 0.88em; margin: 0 0 6px; color: var(--muted); font-weight: 700; 
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    max-width: 1120px;
+    max-width: none;
     margin: 12px auto 0;
     padding: 10px 14px;
 }
@@ -1569,8 +1569,8 @@ footer a { color: var(--muted); }
 
 /* Wide screens */
 @media screen and (min-width: 1100px) {
-    .topbar, main, footer { padding-left: 32px; padding-right: 32px; }
-    .topbar-inner, main, footer, #update-bar, #app-update { max-width: 1120px; }
+    .topbar, main, footer { padding-left: 24px; padding-right: 24px; }
+    .topbar-inner, main, footer, #update-bar, #app-update { max-width: none; }
     .list { columns: 23em; column-gap: 36px; }
     .list > * { break-inside: avoid; }
     .list > a, .list > a:first-child { border-top: 0; border-bottom: 1px solid var(--border); padding: 10px 0; }

@@ -101,10 +101,10 @@
     z-index: 20;
     background: var(--bg);
     border-bottom: 1px solid var(--border);
-    padding: max(8px, env(safe-area-inset-top)) 16px 12px;
+    padding: max(8px, env(safe-area-inset-top)) 24px 12px;
   }
   .topbar-inner, main, footer {
-    max-width: 1120px;
+    max-width: none;
     margin: 0 auto;
   }
   .nav-row {
@@ -212,8 +212,8 @@
   .search-box:focus-within .kbd { display: none; }
 
   #src {
-    max-width: 340px;
-    width: 34%;
+    max-width: 420px;
+    width: 32%;
     min-width: 200px;
     padding: 7px 10px;
     background: var(--surface);
@@ -233,7 +233,7 @@
   }
 
   /* Main */
-  main { padding: 16px 16px 48px; }
+  main { padding: 16px 24px 48px; }
 
   /* Syntax & Filter bars */
   .syntax-bar {
@@ -651,7 +651,7 @@
   @media (prefers-reduced-motion: reduce) { .skel-card { animation: none; } }
 
   footer {
-    padding: 0 16px 32px;
+    padding: 0 24px 32px;
     font-size: 12.5px;
     color: var(--faint);
   }
