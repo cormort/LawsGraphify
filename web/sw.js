@@ -1,4 +1,4 @@
-const CACHE = "laws-v10";
+const CACHE = "laws-v11";
 const DATA = "laws-data";
 const SHELL = ["./", "index.html", "codex.css", "codex.js", "manifest.webmanifest",
                "icon-192.png", "icon-512.png", "apple-touch-icon.png"];

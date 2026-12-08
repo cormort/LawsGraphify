@@ -868,16 +868,25 @@ function renderMeta() {
   ].filter(Boolean).join('・');
 }
 
-async function loadEntries() {
+async function fetchJson(url, fresh) {
+  const get = (u, opt) => fetch(u, opt).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  if (fresh) return get(`${url}?fresh=${Date.now()}`, { cache: 'no-store' });
+  try {
+    return await get(url);
+  } catch {
+    return await get(`${url}?fresh=${Date.now()}`, { cache: 'no-store' });
+  }
+}
+
+async function loadEntries(fresh = false) {
   if (loading) return;
   loading = true;
   $('out').setAttribute('aria-busy', 'true');
   $('out').innerHTML = SKELETON + '<p class="empty-state">資料載入中…</p>';
   try {
     const [data, m] = await Promise.all([
-      fetch('entries.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-      fetch('entries_meta.json')
-        .then(r => (r.ok ? r.json() : null)).catch(() => null),
+      fetchJson('entries.json', fresh),
+      fetchJson('entries_meta.json', fresh).catch(() => null),
     ]);
     meta = m;
     rows = data.map(r => ({
@@ -890,6 +899,7 @@ async function loadEntries() {
     allAccounts = new Set(rows.flatMap(r => [...(r.dr || []), ...(r.cr || [])]));
     loadRecent();
     const dates = Object.fromEntries(rows.map(r => [r.src, r.date]));
+    $('src').length = 1;
     Object.keys(dates).sort().forEach(s => {
       const label = prettySrc(s).full;
       $('src').add(new Option(dates[s] ? `${label}（${dates[s]}）` : label, s));
@@ -897,8 +907,10 @@ async function loadEntries() {
     renderMeta();
     fromHash();
   } catch (e) {
-    $('out').innerHTML = '<p class="empty-state">無法載入分錄資料，請檢查網路後重試。<br>' +
-      '<button type="button" class="back-btn" id="retry-load">重試</button></p>';
+    console.error('loadEntries failed:', e);
+    $('out').innerHTML = `<p class="empty-state">無法載入分錄資料，請檢查網路後重試。<br>` +
+      `<small style="color:var(--faint)">${esc(String(e?.message || e))}</small><br>` +
+      `<button type="button" class="back-btn" id="retry-load" style="margin-top:8px">重試</button></p>`;
   } finally {
     loading = false;
     $('out').setAttribute('aria-busy', 'false');
@@ -1268,7 +1280,7 @@ function overview() {
     : '';
   const missing = (meta?.no_entries || []).map(s => prettySrc(s).code).filter(Boolean);
   const noNote = missing.length
-    ? `<p class="cap-note">另有 ${missing.length} 個制度檔（${missing.join('、')}）沒有分錄內容，未列入。</p>`
+    ? `<p class="cap-note">註：${missing.join('、')} 等 ${missing.length} 個制度檔沒有分錄內容，已於上表標註「無分錄」並提供原檔下載。</p>`
     : '';
 
   $('out').innerHTML =
@@ -1340,7 +1352,7 @@ $('out').addEventListener('click', e => {
     return;
   }
   if (e.target.closest('#retry-load')) {
-    loadEntries();
+    loadEntries(true);
     return;
   }
   const grpBtn = e.target.closest('[data-toggle-grp]');
