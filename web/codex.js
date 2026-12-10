@@ -1267,9 +1267,11 @@ function renderNameMatches(q) {
 
 function renderHitCards(hitIds, words, favs) {
     const mark = "?mark=" + encodeURIComponent(words.join(" "));
-    return hitIds.slice(0, MAX_RESULTS).map(id =>
-        `<div class="card" data-law-code="${escapeHtml(codeOf(id))}"><div class="hit-head"><a href="#${encodeURIComponent(id)}${mark}">${escapeHtml(label(id))}</a><div class="badges">${speakButton(id)}${copyButton(id)}${starButton(id, favs)}</div></div><p class="text">${snippet(nodes.get(id), words)}</p></div>`
-    ).join("");
+    return hitIds.slice(0, MAX_RESULTS).map(id => {
+        const law = lawByCode.get(codeOf(id));
+        const dateLabel = law?.amended ? "修正 " + law.amended : law?.published ? "發布 " + law.published : "";
+        return `<div class="card" data-law-code="${escapeHtml(codeOf(id))}" data-law-date="${escapeHtml(dateLabel)}"><div class="hit-head"><a href="#${encodeURIComponent(id)}${mark}">${escapeHtml(label(id))}</a><div class="badges">${speakButton(id)}${copyButton(id)}${starButton(id, favs)}</div></div><p class="text">${snippet(nodes.get(id), words)}</p></div>`;
+    }).join("");
 }
 
 function renderSearch(q) {

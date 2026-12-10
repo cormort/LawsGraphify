@@ -1623,6 +1623,14 @@ footer a { color: var(--muted); }
     .hit-head > a:first-child, .art-title-wrap > a:first-child { font-size: 11pt; }
     .hit-head .badges { font-size: 9pt; }
     .hits .text { font-size: 10pt; margin-top: 2pt; }
+    .hits > .card[data-law-date]::after {
+        content: attr(data-law-date);
+        display: block;
+        font-size: 8pt;
+        color: #888;
+        margin-top: 2pt;
+    }
+    .hits > .card[data-law-date=""]::after { display: none; }
 
     /* Full-text law articles */
     .law-article { break-inside: avoid; padding: 8pt 0; }
