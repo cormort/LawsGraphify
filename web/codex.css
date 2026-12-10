@@ -1593,6 +1593,7 @@ footer a { color: var(--muted); }
 .pp-check input { width: 16px; height: 16px; accent-color: var(--accent); }
 .law-article.pp-off { opacity: 0.35; }
 .law-article.pp-off .text { display: none; }
+.chapter.pp-off { opacity: 0.35; }
 
 /* Print */
 @media print {
@@ -1645,7 +1646,7 @@ footer a { color: var(--muted); }
     /* Print pick: hide unchecked articles and checkboxes */
     .pp-check { display: none !important; }
     #print-pick-bar { display: none !important; }
-    .law-article.pp-off { display: none !important; }
+    .law-article.pp-off, .chapter.pp-off { display: none !important; }
 
     /* Full-text law articles */
     .law-article { break-inside: avoid; padding: 8pt 0; }

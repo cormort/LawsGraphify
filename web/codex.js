@@ -2190,6 +2190,14 @@ function updatePpCount() {
     const checked = document.querySelectorAll(".pp-cb:checked");
     const el = document.getElementById("pp-count");
     if (el) el.textContent = `已選 ${checked.length} / ${all.length}`;
+    document.querySelectorAll("#full-text .chapter").forEach(ch => {
+        let sib = ch.nextElementSibling, hasVisible = false;
+        while (sib && !sib.classList.contains("chapter")) {
+            if (sib.classList.contains("law-article") && !sib.classList.contains("pp-off")) hasVisible = true;
+            sib = sib.nextElementSibling;
+        }
+        ch.classList.toggle("pp-off", !hasVisible);
+    });
 }
 
 
