@@ -2088,7 +2088,11 @@ document.addEventListener("click", e => {
         speaking ? stopSpeaking() : speak(scrubList().map(el => el.id.slice(2)));
         return;
     }
-    if (e.target.closest("[data-print]")) { window.print(); return; }
+    if (e.target.closest("[data-print]")) {
+        document.querySelector("main").dataset.printTime = new Date().toLocaleString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+        window.print();
+        return;
+    }
 
     const scroll = e.target.closest("[data-scroll]");
     if (scroll) {
@@ -2251,6 +2255,9 @@ if ("serviceWorker" in navigator) {
 }
 window.addEventListener("online", showOnline);
 window.addEventListener("offline", showOnline);
+window.addEventListener("beforeprint", () => {
+    document.querySelector("main").dataset.printTime = new Date().toLocaleString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+});
 showOnline();
 
 init().catch(err => {

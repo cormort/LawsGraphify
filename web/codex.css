@@ -1590,18 +1590,66 @@ footer a { color: var(--muted); }
         --bg: #fff; --surface: #fff; --surface-2: #fff; --border: #bbb; --text: #000; --muted: #444;
         --accent: #000; --accent-soft: #fff; --warn: #000; --warn-soft: #fff; --mark: #eee;
     }
-    @page { margin: 15mm; }
-    body { font-size: 12pt; line-height: 1.6; padding: 0; }
+    @page { margin: 12mm 15mm; }
+    body { font-size: 11pt; line-height: 1.55; padding: 0; }
     .topbar, footer, #to-top, #back, #scrubber, #app-update, #update-bar, #speech-bar,
     #saved-drawer, #drawer-backdrop, #toast, .tools, button, .controls, .toc,
-    .article-nav, .breadcrumb, .chips, .action-bar, .cite-filter, .facet-bar,
-    .search-summary, .art-actions { display: none !important; }
+    .article-nav, .chips, .action-bar, .cite-filter, .facet-bar,
+    .art-actions, #search-trunc, .intro-line, .quick-bento, .section-head .tools,
+    .star, .suggest-box, .scope-chip { display: none !important; }
     main { max-width: none; padding: 0; }
-    .card { border: 0; border-radius: 0; padding: 0; margin-bottom: 1em; box-shadow: none; }
+
+    /* Search summary: keep as print header */
+    .search-summary { border: 0; padding: 0 0 8pt; margin-bottom: 8pt; border-bottom: 1.5pt solid #000; box-shadow: none; }
+    .search-summary .tools { display: none !important; }
+    .search-terms { font-size: 11pt; font-weight: 700; }
+    .search-terms .badge { border: 1px solid #888; font-size: 10pt; padding: 1px 6px; background: #eee; }
+    .search-terms .badge.review { background: #ddd; }
+
+    /* Breadcrumb: keep as context header */
+    .breadcrumb { font-size: 9pt; color: #444; margin-bottom: 6pt; padding-bottom: 4pt; border-bottom: 0.5pt solid #bbb; }
+
+    /* Cards */
+    .card { border: 0; border-radius: 0; padding: 0; margin-bottom: 0.8em; box-shadow: none; }
     .split { display: block; }
     .side { position: static; max-height: none; overflow: visible; }
     a, a.cite, .cite-unresolved { color: inherit; text-decoration: none; }
-    .badge { border: 1px solid var(--border); }
-    .law-article { break-inside: avoid; }
-    .hit-head, .chapter, h2, h3 { break-after: avoid; }
+    .badge { border: 1px solid var(--border); font-size: 9pt; }
+
+    /* Search result hit cards */
+    .hits { display: block; }
+    .hits > .card { margin: 0; padding: 6pt 0; border-bottom: 0.5pt solid #ccc; }
+    .hits > .card:last-child { border-bottom: 0; }
+    .hit-head > a:first-child, .art-title-wrap > a:first-child { font-size: 11pt; }
+    .hit-head .badges { font-size: 9pt; }
+    .hits .text { font-size: 10pt; margin-top: 2pt; }
+
+    /* Full-text law articles */
+    .law-article { break-inside: avoid; padding: 8pt 0; }
+    .law-article .text { font-size: 10.5pt; }
+
+    /* Incoming cite cards */
+    .cite-card { padding: 6pt 0; border-bottom: 0.5pt solid #ccc; }
+    .cite-card:last-child { border-bottom: 0; }
+    .cite-card .text { font-size: 10pt; margin-top: 2pt; }
+
+    /* Section list */
+    .list a { font-size: 10pt; padding: 4pt 0; }
+
+    /* Avoid orphan headings */
+    .hit-head, .chapter, h2, h3, .section-head { break-after: avoid; }
+    h2 { font-size: 13pt; }
+    h3 { font-size: 11pt; }
+
+    /* Print date footer via pseudo-element */
+    main::after {
+        content: "列印時間：" attr(data-print-time);
+        display: block;
+        margin-top: 12pt;
+        padding-top: 6pt;
+        border-top: 0.5pt solid #bbb;
+        font-size: 8pt;
+        color: #888;
+        text-align: right;
+    }
 }
