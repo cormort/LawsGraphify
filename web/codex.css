@@ -1584,6 +1584,16 @@ footer a { color: var(--muted); }
     .toc button { padding: 7px 6px; }
 }
 
+/* Print Favs container (hidden on screen) */
+#print-favs-container { display: none; }
+.pf-article { margin: 4px 0; padding: 4px 0; }
+
+/* Print Pick (article selection for printing) */
+.pp-check { display: inline-flex; align-items: center; margin-right: 4px; }
+.pp-check input { width: 16px; height: 16px; accent-color: var(--accent); }
+.law-article.pp-off { opacity: 0.35; }
+.law-article.pp-off .text { display: none; }
+
 /* Print */
 @media print {
     :root, :root[data-theme], :root:not([data-theme="light"]) {
@@ -1632,6 +1642,11 @@ footer a { color: var(--muted); }
     }
     .hits > .card[data-law-date=""]::after { display: none; }
 
+    /* Print pick: hide unchecked articles and checkboxes */
+    .pp-check { display: none !important; }
+    #print-pick-bar { display: none !important; }
+    .law-article.pp-off { display: none !important; }
+
     /* Full-text law articles */
     .law-article { break-inside: avoid; padding: 8pt 0; }
     .law-article .text { font-size: 10.5pt; }
@@ -1651,6 +1666,28 @@ footer a { color: var(--muted); }
 
     /* Print date footer via pseudo-element */
     main::after {
+        content: "列印時間：" attr(data-print-time);
+        display: block;
+        margin-top: 12pt;
+        padding-top: 6pt;
+        border-top: 0.5pt solid #bbb;
+        font-size: 8pt;
+        color: #888;
+        text-align: right;
+    }
+
+    /* Cross-law favorites print mode */
+    .printing-favs main { display: none !important; }
+    .printing-favs #print-favs-container {
+        display: block !important;
+        font-size: 10.5pt;
+    }
+    .printing-favs #print-favs-container h2 { font-size: 14pt; margin: 0 0 8pt; padding-bottom: 6pt; border-bottom: 1.5pt solid #000; }
+    .printing-favs #print-favs-container h3 { font-size: 11pt; margin: 12pt 0 4pt; border-bottom: 0.5pt solid #ccc; padding-bottom: 4pt; }
+    .printing-favs #print-favs-container h3 small { font-weight: normal; font-size: 9pt; color: #888; }
+    .printing-favs .pf-article { padding: 4pt 0; break-inside: avoid; }
+    .printing-favs .pf-article strong { font-size: 10pt; }
+    .printing-favs #print-favs-container::after {
         content: "列印時間：" attr(data-print-time);
         display: block;
         margin-top: 12pt;

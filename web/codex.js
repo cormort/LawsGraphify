@@ -439,6 +439,36 @@ async function exportFavsCsv() {
     await downloadCsv("我的收藏條文", ids);
 }
 
+function printFavs() {
+    const ids = favArticleIds(store.get("favs", []).filter(known));
+    if (!ids.length) { showToast("目前沒有可列印的條文"); return; }
+    const groups = new Map();
+    for (const id of ids) {
+        const code = codeOf(id);
+        if (!groups.has(code)) groups.set(code, []);
+        groups.get(code).push(id);
+    }
+    let html = `<h2>收藏條文</h2>`;
+    for (const [code, aids] of groups) {
+        const law = lawByCode.get(code);
+        const dateLabel = law?.amended ? "修正 " + law.amended : law?.published ? "發布 " + law.published : "";
+        html += `<h3>${escapeHtml(lawName(code))}${dateLabel ? ` <small>${escapeHtml(dateLabel)}</small>` : ""}</h3>`;
+        for (const id of aids) {
+            const node = nodes.get(id);
+            if (!node) continue;
+            html += `<div class="pf-article"><strong>${escapeHtml(node.article_zh)}</strong><div>${formatText(node)}</div></div>`;
+        }
+    }
+    let el = document.getElementById("print-favs-container");
+    if (!el) { el = document.createElement("div"); el.id = "print-favs-container"; document.body.appendChild(el); }
+    el.innerHTML = html;
+    document.body.classList.add("printing-favs");
+    const ts = new Date().toLocaleString("zh-TW", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    el.dataset.printTime = ts;
+    closeDrawer();
+    requestAnimationFrame(() => { window.print(); document.body.classList.remove("printing-favs"); });
+}
+
 function citation(node) {
     const zh = node.article_zh.replace(/\s/g, "");
     const [, n, sub, u] = zh.match(/^第(\d+)(?:-(\d+))?([條點])$/) || [];
@@ -673,7 +703,7 @@ function renderDrawer() {
     if (activeDrawerTab === "fav") {
         body.innerHTML = favs.length ? renderFavs(favs, true)
             : `<p class="empty">還沒有收藏。點擊法規或條文旁的 ☆ 即可加入，存在本機瀏覽器。</p>`;
-        footer.innerHTML = `${favs.length ? `<button class="tool" type="button" data-fav-io="copy-all">複製公文</button><button class="tool" type="button" data-fav-io="csv">匯出 CSV</button><button class="tool" type="button" data-fav-io="export">備份碼</button>` : ""}
+        footer.innerHTML = `${favs.length ? `<button class="tool" type="button" data-fav-io="copy-all">複製公文</button><button class="tool" type="button" data-fav-io="csv">匯出 CSV</button><button class="tool" type="button" data-fav-io="print-favs">列印收藏</button><button class="tool" type="button" data-fav-io="export">備份碼</button>` : ""}
             <button class="tool" type="button" data-fav-io="import">匯入</button>`;
     } else {
         body.innerHTML = recents.length
@@ -1167,6 +1197,13 @@ function renderFullText(code) {
             <div class="check-row">
                 <label class="check-pill"><input type="checkbox" id="only-cited"> 只看被引用的 (${cited})</label>
                 ${fund ? `<label class="check-pill"><input type="checkbox" id="only-own"> 只看本基金特有 (${fund.own})</label>` : ""}
+                <label class="check-pill"><input type="checkbox" id="print-pick"> 挑選列印</label>
+            </div>
+            <div id="print-pick-bar" class="check-row" hidden>
+                <button class="tool" type="button" id="pp-all">全選</button>
+                <button class="tool" type="button" id="pp-none">全不選</button>
+                <button class="tool" type="button" id="pp-invert">反選</button>
+                <span class="muted" id="pp-count"></span>
             </div>
             <div id="law-filter-status" class="muted" hidden></div>
         </div>${fund ? fund.html : ""}`;
@@ -1183,7 +1220,7 @@ function renderFullText(code) {
         if (node.chapter) { current = node.chapter; currentChapterId = "ch-" + id; }
         const s = fund?.standing.get(id);
         return `${chapter}<article class="law-article${n ? " is-cited" : ""}${s?.own ? " is-own" : ""}" id="a-${escapeHtml(id)}" data-chapter="${escapeHtml(current)}" data-chapter-id="${escapeHtml(currentChapterId)}">
-            <div class="hit-head"><div class="art-title-wrap">${link(id, node.article_zh)}<div class="badges">${amendedBadge(id, changes)}${standingBadge(id, s)}
+            <div class="hit-head"><div class="art-title-wrap"><label class="pp-check" hidden><input type="checkbox" class="pp-cb" data-pp="${escapeHtml(id)}" checked></label>${link(id, node.article_zh)}<div class="badges">${amendedBadge(id, changes)}${standingBadge(id, s)}
                 ${n ? `<a class="badge" href="#${encodeURIComponent(id)}">被 ${n} 條引用</a>` : ""}</div></div>
                 <div class="art-actions">${speakButton(id)}${copyButton(id)}${starButton(id, favs)}</div></div>
             <div class="text">${formatText(node)}</div></article>`;
@@ -2066,6 +2103,7 @@ document.addEventListener("click", e => {
         const mode = favIo.dataset.favIo;
         if (mode === "copy-all") copyAllFavs();
         else if (mode === "csv") exportFavsCsv();
+        else if (mode === "print-favs") printFavs();
         else if (mode === "export") exportFavs();
         else importFavs();
         return;
@@ -2088,6 +2126,15 @@ document.addEventListener("click", e => {
     }
     if (e.target.closest("[data-speak-all]")) {
         speaking ? stopSpeaking() : speak(scrubList().map(el => el.id.slice(2)));
+        return;
+    }
+    if (e.target.id === "pp-all" || e.target.id === "pp-none" || e.target.id === "pp-invert") {
+        const mode = e.target.id.slice(3);
+        document.querySelectorAll(".pp-cb").forEach(cb => {
+            cb.checked = mode === "all" ? true : mode === "none" ? false : !cb.checked;
+            cb.closest(".law-article")?.classList.toggle("pp-off", !cb.checked);
+        });
+        updatePpCount();
         return;
     }
     if (e.target.closest("[data-print]")) {
@@ -2126,7 +2173,25 @@ document.addEventListener("change", e => {
         if (emptyEl) emptyEl.hidden = scrubList().length > 0;
         updateScrubber();
     }
+    if (e.target.id === "print-pick") {
+        const on = e.target.checked;
+        document.getElementById("print-pick-bar").hidden = !on;
+        document.querySelectorAll(".pp-check").forEach(el => el.hidden = !on);
+        if (on) updatePpCount();
+    }
+    if (e.target.classList.contains("pp-cb")) {
+        e.target.closest(".law-article")?.classList.toggle("pp-off", !e.target.checked);
+        updatePpCount();
+    }
 });
+
+function updatePpCount() {
+    const all = document.querySelectorAll(".pp-cb");
+    const checked = document.querySelectorAll(".pp-cb:checked");
+    const el = document.getElementById("pp-count");
+    if (el) el.textContent = `已選 ${checked.length} / ${all.length}`;
+}
+
 
 // --- Scrubber & TOC Scrollspy ---
 
