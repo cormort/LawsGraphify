@@ -178,8 +178,8 @@ function lawHistory(code) {
     const history = lawByCode.get(code)?.history;
     if (!history?.length) return "";
     return `<details class="toc history"><summary>修正沿革（${history.length} 筆）</summary>
-        <ol class="history-list">${history.map(h => `<li>${escapeHtml(h.text).replace(/\n/g, "<br>")}${historyGazette(h)}</li>`).join("")}</ol>
         <p class="muted"><a href="#${encodeURIComponent("修正案例")}">看其他基金的修正案例 →</a></p>
+        <ol class="history-list">${history.map(h => `<li>${escapeHtml(h.text).replace(/\n/g, "<br>")}${historyGazette(h)}</li>`).join("")}</ol>
         <p class="muted">資料來源：法務部全國法規資料庫；修正總說明取自行政院公報</p></details>`;
 }
 
@@ -860,7 +860,7 @@ function renderSection(key) {
     const owners = fundOwners();
     const abolishedCount = laws.filter(l => l.kind === ABOLISHED_KIND).length;
     const topAction = key === "基金"
-        ? `<a class="tool subtle-link" href="#${encodeURIComponent("廢止專區")}">廢止法規（${abolishedCount}）→</a>`
+        ? `<span><a class="tool subtle-link" href="#${encodeURIComponent("修正案例")}">修正案例（${historyEntries().length}）→</a> <a class="tool subtle-link" href="#${encodeURIComponent("廢止專區")}">廢止法規（${abolishedCount}）→</a></span>`
         : `<a class="tool subtle-link" href="#${encodeURIComponent("基金")}">← 返回現行收支辦法</a>`;
     const filterBar = key !== "基金" ? `<form class="section-search" data-section="${escapeHtml(key)}" hidden></form>` : `<form class="section-search" data-section="${escapeHtml(key)}">
         <select name="t" aria-label="基金類別"><option value="">全部基金類別</option>${FUND_TYPES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}</select>
@@ -880,7 +880,7 @@ function renderSection(key) {
                 <span class="count">${escapeHtml(l.amended || l.published || "")} · ${l.count} ${unit(l.code)}</span></a>`;
         }).join("")}</div>
         <div class="card empty-inline" id="section-empty" hidden>沒有符合篩選條件的${escapeHtml(sec.where)}。<button type="button" class="tool" id="section-empty-reset">重設篩選</button></div>
-        ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("修正案例")}"><span class="row-main"><span class="row-title">修正案例：各基金歷次修正與修正總說明 →</span></span><span class="count">${historyEntries().length} 筆</span></a><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
+        ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
 }
 
 function rebuildOwnerOptions(f) {
