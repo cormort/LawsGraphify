@@ -173,6 +173,23 @@ function lawDates(code) {
     return parts.length ? `<p class="muted">${parts.join(" · ")}</p>` : "";
 }
 
+function lawHistory(code) {
+    const history = lawByCode.get(code)?.history;
+    if (!history?.length) return "";
+    return `<details class="toc history"><summary>修正沿革（${history.length} 筆）</summary>
+        <ol class="history-list">${history.map(h => `<li>${escapeHtml(h.text).replace(/\n/g, "<br>")}${historyGazette(h)}</li>`).join("")}</ol>
+        <p class="muted">資料來源：法務部全國法規資料庫；修正總說明取自行政院公報</p></details>`;
+}
+
+// The 行政院公報 令 of one 沿革 entry: its 修正總說明 (verbatim) and a link to the gazette
+function historyGazette(h) {
+    if (!h.gazette) return "";
+    const link = label => `<a href="${escapeHtml(h.gazette)}" target="_blank" rel="noopener">${label}</a>`;
+    if (!h.summary) return ` <span class="muted">（${link("公報原文")}）</span>`;
+    return `<details class="history-summary"><summary>修正總說明</summary>
+        ${h.summary.split("\n").map(p => `<p>${escapeHtml(p)}</p>`).join("")}<p class="muted">${link("公報原文與條文對照表")}</p></details>`;
+}
+
 function terms(text) {
     const words = text.split(/\s+/).filter(Boolean);
     return {
@@ -1206,7 +1223,7 @@ function renderFullText(code) {
                 <span class="muted" id="pp-count"></span>
             </div>
             <div id="law-filter-status" class="muted" hidden></div>
-        </div>${fund ? fund.html : ""}`;
+        </div>${fund ? fund.html : ""}${lawHistory(code)}`;
     if (chapters.length) {
         html += `<details class="toc"${matchMedia("(min-width: 1100px)").matches ? " open" : ""}><summary>目錄（${chapters.length} 章）</summary>
             ${chapters.map(id => `<button type="button" data-scroll="ch-${escapeHtml(id)}">${escapeHtml(nodes.get(id).chapter)}</button>`).join("")}</details>`;

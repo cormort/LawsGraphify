@@ -231,6 +231,29 @@ def moj_dates(law: dict) -> dict:
     return dates
 
 
+def moj_history(law: dict) -> list[dict]:
+    """法務部「沿革」, one entry per 訂定／修正／廢止: its date and text. MOJ hard-wraps
+    each entry at a fixed width; a wrapped line is joined back, while a line that
+    starts a note of its own (「中華民國…公告」, 「（原名稱…）」) stays a line."""
+    zh = "[零一二三四五六七八九十百]+"
+    entries = []
+    for line in (law.get("LawHistories") or "").splitlines():
+        if m := re.match(r"\d+\.(.*)", line):
+            entries.append([m.group(1).strip()])
+        elif line.strip() and entries:
+            part = line.strip()
+            if part.startswith(("中華民國", "（")):
+                entries[-1].append(part)
+            else:
+                entries[-1][-1] += part
+    history = []
+    for lines in entries:
+        text = "\n".join(re.sub(r"\s+", " ", line) for line in lines)
+        m = re.search(f"中華民國({zh})年({zh})月({zh})日", text)
+        history.append({"date": roc_iso(*map(chinese_to_arabic, m.groups())) if m else "", "text": text})
+    return history
+
+
 def dgbas_dates(page: str) -> dict:
     """"公發布日： 民國 100 年 03 月 29 日 修正日期： 民國 110 年 05 月 07 日" on LawContent.aspx."""
     text, dates = re.sub(r"<[^>]+>", " ", page), {}
@@ -291,6 +314,8 @@ def main():
         if name in moj:
             law_name, source, articles = moj[name]["LawName"], "moj", moj_articles(moj[name])
             dates = {**moj_dates(moj[name]), "abolished": abolished_date(moj[name])}
+            if FUND_SUFFIX in name:
+                dates["history"] = moj_history(moj[name])
         elif args.moj_only:
             if os.path.exists(os.path.join(OUTPUT_DIR, f"{name}.json")):
                 written.add(f"{name}.json")

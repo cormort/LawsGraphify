@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
-from fetch_laws import DGBAS_INDEX, dgbas_dates, fund_targets, moj_dates, resolve_years, target_names  # noqa: E402
+from fetch_laws import DGBAS_INDEX, dgbas_dates, fund_targets, moj_dates, moj_history, resolve_years, target_names  # noqa: E402
 
 
 def test_latest_year_wins():
@@ -74,3 +74,17 @@ def test_dates():
     assert moj_dates({**law, "LawAbandonNote": "廢"}) == {"published": "1932-09-24"}
     page = "<td>公發布日：</td><td> 民國 100 年 03 月 29 日</td> 修正日期： 民國 110 年 05 月 07 日 系統更新日期： 114.12.30"
     assert dgbas_dates(page) == {"published": "2011-03-29", "amended": "2021-05-07"}
+
+
+def test_history_entries_rejoin_wrapped_lines():
+    law = {"LawHistories": "1.中華民國六十七年二月二十七日行政院（76）台內字第 1522 號令訂定\r\n  發布\r\n"
+                           "2.中華民國九十七年二月一日行政院令修正發布名稱及第 1、4  條條文\r\n"
+                           "  （原名稱：中央國民住宅基金收支保管及運用辦法；新名稱：住宅基金\r\n  收支保管及運用辦法）\r\n"
+                           "  中華民國一百十二年九月十三日行政院公告第 2  條所列權責事項改由「內政部國土管理署」管轄"}
+    assert moj_history(law) == [
+        {"date": "1978-02-27", "text": "中華民國六十七年二月二十七日行政院（76）台內字第 1522 號令訂定發布"},
+        {"date": "2008-02-01", "text": "中華民國九十七年二月一日行政院令修正發布名稱及第 1、4 條條文\n"
+                                       "（原名稱：中央國民住宅基金收支保管及運用辦法；新名稱：住宅基金收支保管及運用辦法）\n"
+                                       "中華民國一百十二年九月十三日行政院公告第 2 條所列權責事項改由「內政部國土管理署」管轄"},
+    ]
+
