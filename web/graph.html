@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>法規關聯圖譜 - 歲計會計隨身法典</title>
     <meta name="description" content="互動式中華民國歲計會計法規交叉引用圖譜，視覺化憲法、預算法、決算法、會計法及相關法規條文關聯性。">
+    <meta name="theme-color" content="#f6f5f0">
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <script>
         try {
@@ -12,10 +14,37 @@
             if (theme) document.documentElement.dataset.theme = theme;
         } catch (e) {}
     </script>
+    <link rel="stylesheet" href="shared.css">
     <link rel="stylesheet" href="style.css">
     <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
-<body>
+<body class="graph-page">
+    <header class="topbar graph-topbar">
+        <div class="topbar-inner">
+            <nav class="tabs" aria-label="法規分類">
+                <a class="brand" href="index.html">主計法規</a>
+                <a class="brand" href="index.html#%E5%9F%BA%E9%87%91">收支辦法</a>
+                <a class="brand" href="index.html#%E5%85%B6%E4%BB%96">其他</a>
+                <a class="brand" href="entries.html">會計制度</a>
+                <a class="brand" href="graph.html" aria-current="page">關聯圖</a>
+            </nav>
+            <div class="tools">
+                <div class="prefs-anchor">
+                    <button class="tool" type="button" id="prefs-btn" aria-label="顯示設定" aria-expanded="false" aria-controls="prefs-menu">Aa ▾</button>
+                    <div id="prefs-menu" class="popover" role="region" aria-label="顯示設定" hidden>
+                        <div class="pref-row">
+                            <span class="pref-label">外觀主題</span>
+                            <div class="seg-group" role="group" aria-label="外觀主題">
+                                <button class="seg-btn" type="button" data-theme-opt="auto" aria-pressed="true">自動</button>
+                                <button class="seg-btn" type="button" data-theme-opt="light" aria-pressed="false">淺色</button>
+                                <button class="seg-btn" type="button" data-theme-opt="dark" aria-pressed="false">深色</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
     <div class="app-container">
         <div class="mobile-backdrop" id="mobile-backdrop"></div>
 
@@ -24,17 +53,13 @@
             <header class="app-header">
                 <div class="header-top">
                     <div class="logo">
-                        <span class="logo-icon">🔗</span>
                         <h1>法規關聯圖譜</h1>
                     </div>
                     <div class="header-actions">
-                        <button class="icon-btn" type="button" id="graph-theme-btn" title="切換深淺色" aria-label="切換深淺色">◐</button>
                         <button class="icon-btn" type="button" id="close-mobile-sidebar" aria-label="關閉側欄" style="display:none;">×</button>
                     </div>
                 </div>
                 <p class="subtitle">
-                    <a href="index.html">← 返回隨身法典</a>
-                    <span>·</span>
                     <span id="active-scope-label">預設：主計三法</span>
                 </p>
             </header>
@@ -129,7 +154,6 @@
         <main class="main-workspace" id="graph-workspace">
             <div class="mobile-bar">
                 <button type="button" class="mobile-pill" id="open-mobile-sidebar">☰ 篩選與範圍</button>
-                <a class="mobile-pill" href="index.html">← 隨身法典</a>
             </div>
 
             <div class="graph-status-overlay" id="graph-status">
@@ -172,7 +196,7 @@
                     <h2 id="insp-title">條文標題</h2>
                     <p class="law-fullname" id="insp-law-fullname">預算法</p>
                     <div class="insp-actions">
-                        <a class="insp-btn primary" id="insp-codex-link" href="index.html">📖 在隨身法典開啟</a>
+                        <a class="insp-btn primary" id="insp-codex-link" href="index.html">在隨身法典開啟 →</a>
                         <button class="insp-btn" type="button" id="insp-copy">複製公文引用</button>
                         <button class="insp-btn" type="button" id="btn-focus-ego" aria-pressed="false">只看此條鄰居</button>
                     </div>
@@ -203,6 +227,7 @@
         </aside>
     </div>
 
+    <script src="shared.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>歲計會計隨身法典</title>
 <meta name="description" content="歲計會計法規全文、條文互連與引用查詢，可離線使用。">
-<meta name="theme-color" content="#2b4acb">
+<meta name="theme-color" content="#f6f5f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="隨身法典">
@@ -21,56 +21,22 @@
         if (fs) document.documentElement.style.setProperty("--fs", fs + "px");
     } catch (e) {}
 </script>
+<link rel="stylesheet" href="shared.css">
 <link rel="stylesheet" href="codex.css">
 </head>
 <body>
 <header class="topbar">
     <div class="topbar-inner">
         <h1 class="sr-only">歲計會計隨身法典</h1>
-        <div class="brand-row">
-            <nav class="tabs" aria-label="法規分類">
-                <a class="brand" href="#" data-tab="law"><span class="icon">📖 </span>主計法規</a>
-                <a class="brand" href="#%E5%9F%BA%E9%87%91" data-tab="fund"><span class="icon">💰 </span>收支辦法</a>
-                <a class="brand" href="#%E5%85%B6%E4%BB%96" data-tab="other"><span class="icon">📚 </span>其他</a>
-                <a class="brand" href="entries.html"><span class="icon">🧾 </span>會計制度</a>
-            </nav>
-            <div class="tools">
-                <button class="tool" type="button" id="drawer-btn" aria-label="收藏與最近查看" aria-expanded="false" aria-controls="saved-drawer">
-                    <span aria-hidden="true">★</span><span class="btn-label">收藏</span><span class="pill-count" id="fav-badge" hidden>0</span>
-                </button>
-                <div class="prefs-anchor">
-                    <button class="tool" type="button" id="prefs-btn" aria-label="顯示設定與工具" aria-expanded="false" aria-controls="prefs-menu">Aa ▾</button>
-                    <div id="prefs-menu" class="popover" role="region" aria-label="顯示設定與工具" hidden>
-                        <div class="pref-row">
-                            <span class="pref-label">字體大小</span>
-                            <div class="pref-control">
-                                <button class="tool" type="button" data-font="-1" aria-label="縮小字體">A−</button>
-                                <span class="pref-val" id="font-display">17px</span>
-                                <button class="tool" type="button" data-font="1" aria-label="放大字體">A＋</button>
-                            </div>
-                        </div>
-                        <div class="pref-row">
-                            <span class="pref-label">外觀主題</span>
-                            <div class="seg-group" role="group" aria-label="外觀主題">
-                                <button class="seg-btn" type="button" data-theme-opt="auto" aria-pressed="true">自動</button>
-                                <button class="seg-btn" type="button" data-theme-opt="light" aria-pressed="false">淺色</button>
-                                <button class="seg-btn" type="button" data-theme-opt="dark" aria-pressed="false">深色</button>
-                            </div>
-                        </div>
-                        <div class="pref-row" id="rate-row">
-                            <span class="pref-label">朗讀速度</span>
-                            <button class="tool" type="button" id="rate-btn" aria-label="切換朗讀速度"></button>
-                        </div>
-                        <div class="pref-links">
-                            <a class="menu-link" href="graph.html"><span>🔗 法規關聯圖譜</span><span aria-hidden="true">↗</span></a>
-                            <a class="menu-link" href="entries.html"><span>🧾 會計制度分錄釋例</span><span aria-hidden="true">↗</span></a>
-                            <button class="menu-btn" type="button" id="install-btn" hidden><span>📲 安裝離線 App</span><span aria-hidden="true">→</span></button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="search-wrap">
+        <nav class="tabs" aria-label="法規分類">
+            <a class="brand" href="#" data-tab="law">主計法規</a>
+            <a class="brand" href="#%E5%9F%BA%E9%87%91" data-tab="fund">收支辦法</a>
+            <a class="brand" href="#%E5%85%B6%E4%BB%96" data-tab="other">其他</a>
+            <a class="brand" href="entries.html">會計制度</a>
+            <a class="brand brand-graph" href="graph.html">關聯圖</a>
+        </nav>
+
+        <div class="topbar-search search-wrap">
             <form id="query-form" role="search">
                 <div class="search-box">
                     <button type="button" id="search-scope" class="scope-chip" hidden title="點擊取消範圍限制"></button>
@@ -83,6 +49,42 @@
             </form>
             <div id="search-suggest" class="suggest-box" role="listbox" aria-label="快速跳轉建議" hidden></div>
         </div>
+
+        <div class="tools">
+            <button class="tool" type="button" id="drawer-btn" aria-label="收藏與最近查看" aria-expanded="false" aria-controls="saved-drawer">
+                <span aria-hidden="true">★</span><span class="btn-label">收藏</span><span class="pill-count" id="fav-badge" hidden>0</span>
+            </button>
+            <div class="prefs-anchor">
+                <button class="tool" type="button" id="prefs-btn" aria-label="顯示設定與工具" aria-expanded="false" aria-controls="prefs-menu">Aa ▾</button>
+                <div id="prefs-menu" class="popover" role="region" aria-label="顯示設定與工具" hidden>
+                    <div class="pref-row">
+                        <span class="pref-label">字體大小</span>
+                        <div class="pref-control">
+                            <button class="tool" type="button" data-font="-1" aria-label="縮小字體">A−</button>
+                            <span class="pref-val" id="font-display">17px</span>
+                            <button class="tool" type="button" data-font="1" aria-label="放大字體">A＋</button>
+                        </div>
+                    </div>
+                    <div class="pref-row">
+                        <span class="pref-label">外觀主題</span>
+                        <div class="seg-group" role="group" aria-label="外觀主題">
+                            <button class="seg-btn" type="button" data-theme-opt="auto" aria-pressed="true">自動</button>
+                            <button class="seg-btn" type="button" data-theme-opt="light" aria-pressed="false">淺色</button>
+                            <button class="seg-btn" type="button" data-theme-opt="dark" aria-pressed="false">深色</button>
+                        </div>
+                    </div>
+                    <div class="pref-row" id="rate-row">
+                        <span class="pref-label">朗讀速度</span>
+                        <button class="tool" type="button" id="rate-btn" aria-label="切換朗讀速度"></button>
+                    </div>
+                    <div class="pref-links">
+                        <a class="menu-link" href="graph.html"><span>法規關聯圖譜</span><span aria-hidden="true">↗</span></a>
+                        <a class="menu-link" href="entries.html"><span>會計制度分錄釋例</span><span aria-hidden="true">↗</span></a>
+                        <button class="menu-btn" type="button" id="install-btn" hidden><span>安裝離線 App</span><span aria-hidden="true">→</span></button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 </header>
 
@@ -92,7 +94,7 @@
     <button type="button" id="update-yes">下載</button> <button type="button" id="update-no">稍後</button></div>
 <main id="result" aria-live="polite"><p class="empty" id="loading-status">資料載入中…</p></main>
 
-<footer>
+<footer class="site-footer">
     <p><span id="data-info"></span> <span id="offline-info"></span></p>
     <p>條文來自法務部全國法規資料庫與行政院主計總處主管法規共用系統；引用關係由程式自動解析，正式用途請以原文為準。
        · <a href="graph.html">關聯圖</a> · <a href="https://github.com/cormort/LawsGraphify">原始碼</a></p>
@@ -122,10 +124,23 @@
     </div>
     <div class="seg-group drawer-tabs" role="tablist" aria-label="書籤分頁">
         <button class="seg-btn" type="button" role="tab" data-drawer-tab="fav" aria-selected="true" aria-pressed="true">★ 收藏</button>
-        <button class="seg-btn" type="button" role="tab" data-drawer-tab="recent" aria-selected="false" aria-pressed="false">🕘 最近查看</button>
+        <button class="seg-btn" type="button" role="tab" data-drawer-tab="recent" aria-selected="false" aria-pressed="false">最近查看</button>
     </div>
     <div class="drawer-body" id="drawer-body"></div>
     <div class="drawer-actions" id="drawer-footer"></div>
+</aside>
+
+<div id="peek-backdrop" hidden></div>
+<aside id="peek-drawer" aria-label="條文快速預覽" hidden>
+    <div class="drawer-head peek-head">
+        <div class="peek-title-wrap">
+            <button class="tool peek-back" type="button" id="peek-back" aria-label="返回上一筆預覽" hidden>‹</button>
+            <h2 id="peek-title">條文預覽</h2>
+        </div>
+        <button class="tool" type="button" id="peek-close" aria-label="關閉預覽">×</button>
+    </div>
+    <div class="drawer-body" id="peek-body"></div>
+    <div class="drawer-actions" id="peek-footer"></div>
 </aside>
 
 <dialog id="fav-modal" aria-labelledby="fav-modal-title">
@@ -141,6 +156,7 @@
 
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="shared.js"></script>
 <script src="codex.js"></script>
 </body>
 </html>

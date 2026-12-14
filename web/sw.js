@@ -1,6 +1,7 @@
-const CACHE = "laws-v17";
+const CACHE = "laws-v18";
 const DATA = "laws-data";
-const SHELL = ["./", "index.html", "codex.css", "codex.js", "manifest.webmanifest",
+const SHELL = ["./", "index.html", "shared.css", "shared.js", "codex.css", "codex.js",
+               "entries.html", "entries.css", "entries.js", "manifest.webmanifest",
                "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", event => {

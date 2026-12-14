@@ -762,7 +762,7 @@ function renderDrawer() {
         const on = btn.dataset.drawerTab === activeDrawerTab;
         btn.setAttribute("aria-selected", String(on));
         btn.setAttribute("aria-pressed", String(on));
-        btn.textContent = btn.dataset.drawerTab === "fav" ? `★ 收藏 (${favs.length})` : `🕘 最近查看 (${recents.length})`;
+        btn.textContent = btn.dataset.drawerTab === "fav" ? `★ 收藏 (${favs.length})` : `最近查看 (${recents.length})`;
     });
     if (activeDrawerTab === "fav") {
         body.innerHTML = favs.length ? renderFavs(favs, true)
@@ -781,6 +781,7 @@ function renderDrawer() {
 function openDrawer(tab = activeDrawerTab) {
     activeDrawerTab = tab;
     closePrefsMenu();
+    closePeek();
     renderDrawer();
     drawerBackdrop.hidden = false;
     savedDrawer.hidden = false;
@@ -802,37 +803,96 @@ savedDrawer?.addEventListener("click", e => {
     if (e.target.closest("a")) closeDrawer();
 });
 
-// --- Preferences Popover ---
+// --- Citation Quick-Peek Drawer (Desktop) ---
+
+const peekDrawer = document.getElementById("peek-drawer");
+const peekBackdrop = document.getElementById("peek-backdrop");
+const peekTitle = document.getElementById("peek-title");
+const peekBody = document.getElementById("peek-body");
+const peekFooter = document.getElementById("peek-footer");
+const peekBackBtn = document.getElementById("peek-back");
+let peekStack = [];
+
+function renderPeek(id) {
+    if (!peekDrawer) return;
+    const node = nodes.get(id);
+    const code = node ? node.law_code : codeOf(id);
+    const favs = store.get("favs", []);
+    const incomingCount = groupBySource(incoming.get(id) || []).length;
+
+    peekTitle.textContent = label(id);
+    peekBackBtn.hidden = peekStack.length <= 1;
+
+    if (node) {
+        const metaParts = [
+            node.chapter ? `<span>${escapeHtml(node.chapter)}</span>` : "",
+            incomingCount ? `<span class="badge">被 ${incomingCount} 條引用</span>` : "",
+            amendedBadge(id, amended()),
+        ].filter(Boolean).join("");
+        peekBody.innerHTML = `${abolishedNote(code)}
+            ${metaParts ? `<div class="peek-meta">${metaParts}</div>` : ""}
+            <div class="text">${formatText(node)}</div>
+            ${renderOutgoingBox(id)}
+            <p class="peek-hint">提示：點擊此處引用可繼續鑽覽；按 Esc 或點外部即可返回原閱讀位置。</p>`;
+        peekFooter.innerHTML = `<a class="go" href="#${encodeURIComponent(id)}" data-peek-open>完整開啟${incomingCount ? `（查 ${incomingCount} 筆被引用）` : ""} →</a>
+            ${copyButton(id).replace(" ghost", "")}
+            ${starButton(id, favs)}`;
+    } else {
+        const extUrl = links.get(code)?.url || mojSearchUrl(lawName(code));
+        peekBody.innerHTML = `<p class="muted">這部法規沒有收錄全文，可切換至完整頁查看引用紀錄或前往全國法規資料庫查閱原文。</p>`;
+        peekFooter.innerHTML = `<a class="go" href="#${encodeURIComponent(id)}" data-peek-open>開啟條文頁 →</a>
+            <a class="tool" href="${escapeHtml(extUrl)}" target="_blank" rel="noopener">查原文 ↗</a>`;
+    }
+    peekBody.scrollTop = 0;
+}
+
+function openPeek(id, pushHistory = true) {
+    if (!peekDrawer) return;
+    closePrefsMenu();
+    closeDrawer();
+    if (pushHistory) {
+        if (peekStack[peekStack.length - 1] !== id) peekStack.push(id);
+    }
+    renderPeek(id);
+    peekBackdrop.hidden = false;
+    peekDrawer.hidden = false;
+}
+
+function closePeek() {
+    if (!peekDrawer) return;
+    peekDrawer.hidden = true;
+    peekBackdrop.hidden = true;
+    peekStack = [];
+}
+
+document.getElementById("peek-close")?.addEventListener("click", closePeek);
+peekBackdrop?.addEventListener("click", closePeek);
+peekBackBtn?.addEventListener("click", () => {
+    if (peekStack.length <= 1) return;
+    peekStack.pop();
+    renderPeek(peekStack[peekStack.length - 1]);
+});
+peekDrawer?.addEventListener("click", e => {
+    if (e.target.closest("[data-peek-open]")) closePeek();
+});
+
+// --- Preferences Popover (delegated to shared.js) ---
 
 const prefsBtn = document.getElementById("prefs-btn");
 const prefsMenu = document.getElementById("prefs-menu");
 
 function syncThemeUI() {
-    const theme = store.get("theme", null) || "auto";
-    document.querySelectorAll("[data-theme-opt]").forEach(btn => {
-        btn.setAttribute("aria-pressed", String(btn.dataset.themeOpt === theme));
-    });
-    const fs = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs")) || 17;
-    const disp = document.getElementById("font-display");
-    if (disp) disp.textContent = `${Math.round(fs)}px`;
+    window.LawsShell?.syncPrefsUI();
 }
 
 function closePrefsMenu() {
-    if (!prefsMenu) return;
-    prefsMenu.hidden = true;
-    prefsBtn?.setAttribute("aria-expanded", "false");
+    window.LawsShell?.closePrefsMenu();
 }
 
-prefsBtn?.addEventListener("click", e => {
-    e.stopPropagation();
-    const opening = prefsMenu.hidden;
-    if (opening) {
+prefsBtn?.addEventListener("click", () => {
+    if (prefsMenu && !prefsMenu.hidden) {
         closeDrawer();
-        syncThemeUI();
-        prefsMenu.hidden = false;
-        prefsBtn.setAttribute("aria-expanded", "true");
-    } else {
-        closePrefsMenu();
+        closePeek();
     }
 });
 
@@ -860,7 +920,7 @@ function renderSection(key) {
     const owners = fundOwners();
     const abolishedCount = laws.filter(l => l.kind === ABOLISHED_KIND).length;
     const topAction = key === "基金"
-        ? `<span><a class="tool subtle-link" href="#${encodeURIComponent("修正案例")}">修正案例（${historyEntries().length}）→</a> <a class="tool subtle-link" href="#${encodeURIComponent("廢止專區")}">廢止法規（${abolishedCount}）→</a></span>`
+        ? `<div class="title-actions"><a class="tool subtle-link" href="#${encodeURIComponent("修正案例")}">修正案例（${historyEntries().length}）→</a><a class="tool subtle-link" href="#${encodeURIComponent("廢止專區")}">廢止法規（${abolishedCount}）→</a></div>`
         : `<a class="tool subtle-link" href="#${encodeURIComponent("基金")}">← 返回現行收支辦法</a>`;
     const filterBar = key !== "基金" ? `<form class="section-search" data-section="${escapeHtml(key)}" hidden></form>` : `<form class="section-search" data-section="${escapeHtml(key)}">
         <select name="t" aria-label="基金類別"><option value="">全部基金類別</option>${FUND_TYPES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}</select>
@@ -871,13 +931,13 @@ function renderSection(key) {
     return `<div class="title-row"><div><h2>${escapeHtml(sec.title)}</h2><p class="muted">${escapeHtml(sec.note(list.length))}</p></div>${topAction}</div>
         ${filterBar}
         <h3 id="section-heading">${escapeHtml(sec.where)}（<span id="section-count">${list.length}</span>）</h3>
-        <div class="card list" id="section-list">${list.map(l => {
+        <div class="card list fund-grid" id="section-list">${list.map(l => {
             const meta = FUND_META[l.code];
             const pills = meta ? `<span class="meta-pill">${escapeHtml(meta[0])}</span><span class="meta-pill">${escapeHtml(meta[1])}</span>` : "";
             const searchKey = `${l.name} ${sec.short(l)} ${meta ? meta.join(" ") : ""} ${l.code}`.normalize("NFKC").replace(/台/g, "臺");
             return `<a href="#${encodeURIComponent(l.code)}" data-t="${escapeHtml(meta?.[0] || "")}" data-o="${escapeHtml(meta?.[1] || "")}" data-search="${escapeHtml(searchKey)}">
-                <span class="row-main"><span class="row-title">${escapeHtml(sec.short(l))}</span>${pills}</span>
-                <span class="count">${escapeHtml(l.amended || l.published || "")} · ${l.count} ${unit(l.code)}</span></a>`;
+                <span class="row-title">${escapeHtml(sec.short(l))}</span>
+                <span class="fund-meta-row"><span class="fund-pills">${pills}</span><span class="count">${escapeHtml(l.amended || l.published || "")} · ${l.count} ${unit(l.code)}</span></span></a>`;
         }).join("")}</div>
         <div class="card empty-inline" id="section-empty" hidden>沒有符合篩選條件的${escapeHtml(sec.where)}。<button type="button" class="tool" id="section-empty-reset">重設篩選</button></div>
         ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
@@ -966,8 +1026,14 @@ function renderGroups(tab) {
     }
     groups = groups.filter(([, codes]) => codes.length);
     const total = groups.reduce((n, [, codes]) => n + codes.length, 0);
-    const anyCollapsed = groups.some(([, codes]) => codes.length > 5);
+    const isWide = matchMedia("(min-width: 1100px)").matches;
+    const isOpenByDefault = (codes, idx) => codes.length <= 5 || (isWide && idx < 2);
+    const anyCollapsed = groups.some(([, codes], idx) => !isOpenByDefault(codes, idx));
     const toggle = ["topic", "level"].map(by => `<button class="tool" type="button" data-group-by="${by}" aria-pressed="${byLevel === (by === "level")}">${by === "level" ? "依層級" : "依主題"}</button>`).join("");
+    const railItems = `<button class="cat-rail-btn" type="button" data-rail-group="" aria-pressed="true"><span>全部${byLevel ? "層級" : "主題"}</span><span class="cat-rail-count">${total}</span></button>`
+        + groups.map(([group, codes]) =>
+            `<button class="cat-rail-btn" type="button" data-rail-group="${escapeHtml(group)}" aria-pressed="false"><span>${escapeHtml(group)}</span><span class="cat-rail-count">${codes.length}</span></button>`
+        ).join("");
 
     return `<div id="groups" data-tab="${escapeHtml(tab)}">
         <div class="section-head">
@@ -977,16 +1043,21 @@ function renderGroups(tab) {
                 <button class="tool" type="button" id="toggle-all-groups" data-state="${anyCollapsed ? "expand" : "collapse"}">${anyCollapsed ? "全部展開" : "全部收合"}</button>
             </div>
         </div>
-        ${groups.map(([group, codes]) => {
-            return `<details class="card" data-group="${escapeHtml(group)}"${codes.length > 5 ? "" : " open"}><summary>${escapeHtml(group)}（<span class="grp-count">${codes.length}</span>）</summary>
-                <div class="list">${codes.map(c => {
-                    const law = lawByCode.get(c);
-                    if (!law) return originalLink(links.get(c));
-                    const kLabel = kindBadgeLabel(law.kind);
-                    return `<a href="#${encodeURIComponent(c)}"><span class="row-main"><span class="row-title">${escapeHtml(law.name)}</span><span class="meta-pill">${escapeHtml(kLabel)}</span></span><span class="count">${escapeHtml(lawDate(c))} · ${law.count} ${unit(c)}</span></a>`;
-                }).join("")}</div></details>`;
-        }).join("")}
-        <div class="card empty-inline" id="groups-empty" hidden>本頁沒有符合名稱的法規，可按 Enter 搜尋全部條文。</div>
+        <div class="catalog-layout">
+            <aside class="cat-rail" aria-label="法規分類目錄">${railItems}</aside>
+            <div class="cat-main">
+                ${groups.map(([group, codes], idx) => {
+                    return `<details class="card" data-group="${escapeHtml(group)}"${isOpenByDefault(codes, idx) ? " open" : ""}><summary>${escapeHtml(group)}（<span class="grp-count">${codes.length}</span>）</summary>
+                        <div class="list">${codes.map(c => {
+                            const law = lawByCode.get(c);
+                            if (!law) return originalLink(links.get(c));
+                            const kLabel = kindBadgeLabel(law.kind);
+                            return `<a href="#${encodeURIComponent(c)}"><span class="row-main"><span class="row-title">${escapeHtml(law.name)}</span><span class="meta-pill">${escapeHtml(kLabel)}</span></span><span class="count">${escapeHtml(lawDate(c))} · ${law.count} ${unit(c)}</span></a>`;
+                        }).join("")}</div></details>`;
+                }).join("")}
+                <div class="card empty-inline" id="groups-empty" hidden>本頁沒有符合名稱的法規，可按 Enter 搜尋全部條文。</div>
+            </div>
+        </div>
     </div>`;
 }
 
@@ -994,6 +1065,10 @@ function applyGroupFilter(raw = document.getElementById("q")?.value || "") {
     const groupsEl = document.getElementById("groups");
     if (!groupsEl) return 0;
     const words = raw.normalize("NFKC").replace(/台/g, "臺").trim().split(/\s+/).filter(Boolean);
+    if (words.length) {
+        groupsEl.querySelectorAll("[data-rail-group]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.railGroup === "")));
+    }
+    const activeRail = groupsEl.querySelector("[data-rail-group][aria-pressed='true']")?.dataset.railGroup || "";
     let totalShown = 0;
     groupsEl.querySelectorAll("details").forEach(d => {
         let grpShown = 0;
@@ -1005,14 +1080,15 @@ function applyGroupFilter(raw = document.getElementById("q")?.value || "") {
         });
         const cntEl = d.querySelector(".grp-count");
         if (cntEl) cntEl.textContent = grpShown;
-        d.hidden = grpShown === 0;
+        const railMatch = !activeRail || d.dataset.group === activeRail;
+        d.hidden = grpShown === 0 || !railMatch;
         if (words.length && grpShown > 0) d.open = true;
-        totalShown += grpShown;
+        if (!d.hidden) totalShown += grpShown;
     });
     const countSpan = document.getElementById("groups-count");
     if (countSpan) {
         const total = Number(countSpan.dataset.total) || totalShown;
-        countSpan.textContent = (!words.length || totalShown === total) ? `${total}` : `${totalShown} / ${total}`;
+        countSpan.textContent = (!words.length && !activeRail) ? `${total}` : `${totalShown} / ${total}`;
     }
     const emptyEl = document.getElementById("groups-empty");
     if (emptyEl) emptyEl.hidden = totalShown > 0;
@@ -1023,21 +1099,28 @@ function renderHome() {
     const favs = store.get("favs", []).filter(known);
     const recents = store.get("recents", []).filter(known);
     const changes = amended();
-    let html = `<p class="muted intro-line">點選法規閱讀全文，條文中的引用可直接點擊跳轉；支援條號（<code>預算法第62條</code>）與關鍵字（<code>預算法 流用</code>）。</p>`;
+    let html = `<div class="home-welcome">
+        <p class="intro-line">點選法規閱讀全文，條文中的引用可直接點擊預覽或跳轉；支援條號（<code>預算法第62條</code>）與關鍵字（<code>預算法 流用</code>）。</p>
+        ${!favs.length ? `<div class="home-welcome-actions"><span class="home-welcome-hint">點 ☆ 可加入本機收藏</span><button class="tool" type="button" data-fav-io="import">匯入收藏</button></div>` : ""}
+    </div>`;
     if (changes.length) {
         html += `<h3>最近修正（下載更新時比對）</h3><div class="card list">${changes.map(a =>
             `<a href="#${encodeURIComponent(a.id)}"><span class="row-main"><span class="row-title">${escapeHtml(label(a.id))}</span></span><span class="count">${escapeHtml(a.date)}</span></a>`).join("")}</div>`;
     }
-    html += `<div class="quick-bento${recents.length ? " has-recents" : ""}">`;
-    html += `<div><div class="fav-head"><h3>★ 收藏</h3><div class="tools">
-        ${favs.length ? `<button class="tool" type="button" data-fav-io="export">匯出</button>` : ""}
-        <button class="tool" type="button" data-fav-io="import">匯入</button></div></div>
-        ${favs.length ? renderFavs(favs) : `<div class="card empty-inline">點法規或條文旁的 ☆ 加入收藏（存在本機）。</div>`}</div>`;
-    if (recents.length) {
-        html += `<div><div class="section-head"><h3>🕘 最近查看</h3></div><div class="card"><div class="recent-chips">${recents.map(id =>
-            `<a class="chip-link" href="#${encodeURIComponent(id)}">${escapeHtml(label(id))}</a>`).join("")}</div></div></div>`;
+    if (favs.length || recents.length) {
+        html += `<div class="quick-bento${favs.length && recents.length ? " has-both" : ""}">`;
+        if (favs.length) {
+            html += `<div><div class="fav-head"><h3>★ 收藏</h3><div class="tools">
+                <button class="tool" type="button" data-fav-io="export">匯出</button>
+                <button class="tool" type="button" data-fav-io="import">匯入</button></div></div>
+                ${renderFavs(favs)}</div>`;
+        }
+        if (recents.length) {
+            html += `<div><div class="section-head"><h3>最近查看</h3></div><div class="card"><div class="recent-chips">${recents.map(id =>
+                `<a class="chip-link" href="#${encodeURIComponent(id)}">${escapeHtml(label(id))}</a>`).join("")}</div></div></div>`;
+        }
+        html += `</div>`;
     }
-    html += `</div>`;
     return html + renderGroups("主計法規");
 }
 
@@ -1495,6 +1578,7 @@ function syncSearchBar(q, raw) {
 
 function runFromHash() {
     stopSpeaking();
+    closePeek();
     const [path, mark] = location.hash.slice(1).split("?mark=");
     const raw = safeDecode(path);
     const q = render(raw, mark ? safeDecode(mark).split(" ") : []);
@@ -1776,6 +1860,7 @@ document.addEventListener("keydown", e => {
         hideSuggest();
         closePrefsMenu();
         closeDrawer();
+        closePeek();
         return;
     }
     const tag = document.activeElement?.tagName;
@@ -2035,8 +2120,45 @@ function refreshStarsFor(id) {
 }
 
 document.addEventListener("click", e => {
-    if (!e.target.closest(".prefs-anchor")) closePrefsMenu();
     if (!e.target.closest(".search-wrap")) hideSuggest();
+
+    // Desktop citation quick-peek drawer (keeps reading scroll position intact)
+    const citeLink = e.target.closest("a.cite");
+    if (citeLink && matchMedia("(min-width: 1100px)").matches && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && e.button === 0) {
+        if (citeLink.closest("#full-text, .cite-card, #peek-drawer")) {
+            const href = citeLink.getAttribute("href") || "";
+            if (href.startsWith("#")) {
+                const targetId = safeDecode(href.slice(1).split("?")[0]);
+                if (nodes.has(targetId) || incoming.has(targetId)) {
+                    e.preventDefault();
+                    openPeek(targetId, true);
+                    return;
+                }
+            }
+        }
+    }
+
+    const railBtn = e.target.closest("[data-rail-group]");
+    if (railBtn) {
+        const groupsEl = document.getElementById("groups");
+        const target = railBtn.dataset.railGroup;
+        groupsEl?.querySelectorAll("[data-rail-group]").forEach(b => b.setAttribute("aria-pressed", String(b === railBtn)));
+        if (qInput.value.trim()) {
+            qInput.value = "";
+            qClear.hidden = true;
+        }
+        groupsEl?.querySelectorAll("details").forEach(d => {
+            const show = !target || d.dataset.group === target;
+            d.hidden = !show;
+            if (target && show) d.open = true;
+        });
+        applyGroupFilter("");
+        if (target) {
+            const top = (groupsEl?.getBoundingClientRect().top || 0) + scrollY - (document.querySelector(".topbar")?.offsetHeight || 62) - 12;
+            if (scrollY > top) scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+        return;
+    }
 
     const tabLink = e.target.closest("[data-tab='fund']");
     if (tabLink) {
@@ -2158,19 +2280,6 @@ document.addEventListener("click", e => {
     const ratePill = e.target.closest("[data-rate]");
     if (ratePill) { setRate(Number(ratePill.dataset.rate)); return; }
 
-    const themeOpt = e.target.closest("[data-theme-opt]");
-    if (themeOpt) {
-        const opt = themeOpt.dataset.themeOpt;
-        const next = opt === "auto" ? null : opt;
-        const root = document.documentElement;
-        root.classList.add("theme-switching");
-        if (next) root.dataset.theme = next; else delete root.dataset.theme;
-        setTimeout(() => root.classList.remove("theme-switching"), 60);
-        store.set("theme", next);
-        syncThemeUI();
-        return;
-    }
-
     const favIo = e.target.closest("[data-fav-io]");
     if (favIo) {
         const mode = favIo.dataset.favIo;
@@ -2220,15 +2329,6 @@ document.addEventListener("click", e => {
     if (scroll) {
         document.getElementById(scroll.dataset.scroll)?.scrollIntoView();
         return;
-    }
-
-    const font = e.target.closest("[data-font]");
-    if (font) {
-        const now = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs")) || 17;
-        const size = Math.min(26, Math.max(14, now + 2 * font.dataset.font));
-        document.documentElement.style.setProperty("--fs", size + "px");
-        store.set("fontSize", size);
-        syncThemeUI();
     }
 });
 
@@ -2308,12 +2408,15 @@ function showScrub(list, i) {
 function updateScrubber() {
     const list = scrubList();
     scrubber.hidden = list.length <= 5;
+    document.body.classList.toggle("has-scrubber", !scrubber.hidden);
     if (scrubber.hidden || scrubber.classList.contains("drag")) return;
-    scrubber.style.top = document.querySelector(".topbar").offsetHeight + 12 + "px";
+    const hdrH = document.querySelector(".topbar")?.offsetHeight || 62;
+    scrubber.style.top = hdrH + 12 + "px";
+    const scrubLine = hdrH + 28;
     let i = 0;
     for (let lo = 0, hi = list.length - 1; lo <= hi;) {
         const mid = (lo + hi) >> 1;
-        if (list[mid].getBoundingClientRect().top <= SCRUB_LINE) { i = mid; lo = mid + 1; } else hi = mid - 1;
+        if (list[mid].getBoundingClientRect().top <= scrubLine) { i = mid; lo = mid + 1; } else hi = mid - 1;
     }
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) i = list.length - 1;
     showScrub(list, i);
@@ -2349,7 +2452,7 @@ window.addEventListener("scroll", () => {
         scrollTicking = false;
         back.classList.toggle("away", scrollY > lastY && scrollY > 200);
         lastY = scrollY;
-        toTop.style.display = window.scrollY > 600 ? "block" : "none";
+        toTop.style.display = window.scrollY > 600 ? "inline-flex" : "none";
         if (!scrubber.hidden) {
             updateScrubber();
             scrubber.classList.add("show");
