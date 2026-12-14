@@ -233,7 +233,7 @@ def build_graph():
                 "kind": "廢止" if law_data.get("abolished") else law_kind(law_name, law_data.get("source")),
                 "count": len(article_order),
             }
-            for key in ("published", "amended", "abolished"):
+            for key in ("published", "amended", "abolished", "history"):
                 if law_data.get(key):
                     law[key] = law_data[key]
             # The original page, where the attachments an article names can be downloaded

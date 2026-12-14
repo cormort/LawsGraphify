@@ -180,6 +180,20 @@ def test_article_and_full_text_views(page, base_url):
     page.wait_for_function("document.querySelector('#scrubber .bubble').textContent.startsWith('第 62 條')")
 
 
+def test_fund_rule_lists_its_amendment_history(page):
+    index = json.load(open(os.path.join(WEB, "laws", "index.json"), encoding="utf-8"))
+    law = next(law for law in index["laws"] if law["name"] == "住宅基金收支保管及運用辦法")
+    go(page, law["name"])
+    history = page.locator("details.history")
+    assert history.locator("summary").inner_text().endswith(f"修正沿革（{len(law['history'])} 筆）")
+    history.locator("summary").click()
+    items = history.locator(".history-list li")
+    assert items.count() == len(law["history"])
+    assert items.first.inner_text() == law["history"][0]["text"]
+    go(page, "預算法")
+    assert page.locator("details.history").count() == 0
+
+
 def test_print_shows_the_filtered_text_without_controls(page):
     go(page, "預算法")
     page.evaluate("window.print = () => { window.printed = true; }")
