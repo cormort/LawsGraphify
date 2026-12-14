@@ -214,8 +214,10 @@ def test_amendment_cases_across_funds(page):
     expected = sum(1 for h in rows if h.get("summary") and "賸餘" in h["summary"] + h["text"])
     assert page.locator(".case:not([hidden])").count() == expected > 0
     assert page.locator(".case:not([hidden]) details.history-summary[open]").count() == expected
+    assert page.locator(".case:not([hidden]) mark").first.inner_text() == "賸餘"
     page.click("#section-reset")
     assert page.locator(".case:not([hidden])").count() == len(rows)
+    assert page.locator(".cases mark").count() == 0
 
 
 def test_print_shows_the_filtered_text_without_controls(page):

@@ -192,6 +192,22 @@ function historyGazette(h) {
         ${h.summary.split("\n").map(p => `<p>${escapeHtml(p)}</p>`).join("")}<p class="muted">${link("公報原文與條文對照表")}</p></details>`;
 }
 
+// Highlight the words in el's text (links and all), clearing the last highlight first
+function markWords(el, words) {
+    el.querySelectorAll("mark").forEach(m => m.replaceWith(m.textContent));
+    el.normalize();
+    if (!words.length) return;
+    const pat = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) if (walker.currentNode.data.search(pat) >= 0) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+        const span = document.createElement("span");
+        span.innerHTML = escapeHtml(node.data).replace(pat, m => `<mark>${m}</mark>`);
+        node.replaceWith(...span.childNodes);
+    }
+}
+
 // Every fund rule's 沿革 entries, newest first: the 修正案例 section
 function historyEntries() {
     return laws.filter(l => l.history && (l.kind === FUND_KIND || l.kind === ABOLISHED_KIND))
@@ -900,6 +916,7 @@ function applySectionFilters(f = document.querySelector(".section-search"), chan
         // a 修正案例 matched inside its 總說明: open it so the reader sees why
         const why = a.querySelector("details.history-summary");
         if (why) why.open = !hide && words.length > 0 && words.every(w => why.textContent.includes(w));
+        if (a.classList.contains("case")) markWords(a, hide ? [] : words);
         if (!hide) shown++;
     });
 
