@@ -1711,3 +1711,12 @@ footer a { color: var(--muted); }
         text-align: right;
     }
 }
+
+.list.cases { columns: auto; }
+.cases .case { padding: 10px 0; border-top: 1px solid var(--border); }
+.cases .case:first-child { border-top: 0; padding-top: 0; }
+.cases a { display: inline; padding: 0; border: 0; }
+.cases .row-main { display: flex; align-items: baseline; gap: 8px; }
+.cases .row-main .count { margin-left: auto; }
+.case-text { font-size: 0.88em; line-height: 1.6; margin-top: 2px; }
+.cases .case-text a, .cases .history-summary > summary { color: var(--accent); }
