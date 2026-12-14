@@ -204,7 +204,7 @@ def test_amendment_cases_across_funds(page):
     index = json.load(open(os.path.join(WEB, "laws", "index.json"), encoding="utf-8"))
     rows = [h for law in index["laws"] if law.get("history") for h in law["history"]]
     go(page, "基金")
-    page.get_by_text("修正案例：").click()
+    page.get_by_text("修正案例（").click()
     page.wait_for_selector(".cases")
     assert page.locator("#section-count").inner_text() == str(len(rows))
     # a keyword finds the funds whose 修正總說明 mention it, opened to show why
