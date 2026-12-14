@@ -185,8 +185,8 @@ def test_fund_rule_lists_its_amendment_history(page):
     law = next(law for law in index["laws"] if law["name"] == "住宅基金收支保管及運用辦法")
     go(page, law["name"])
     history = page.locator("details.history")
-    assert history.locator("summary").inner_text().endswith(f"修正沿革（{len(law['history'])} 筆）")
-    history.locator("summary").click()
+    assert history.locator(":scope > summary").inner_text().endswith(f"修正沿革（{len(law['history'])} 筆）")
+    history.locator(":scope > summary").click()
     items = history.locator(".history-list li")
     assert items.count() == len(law["history"])
     assert items.first.inner_text() == law["history"][0]["text"]
