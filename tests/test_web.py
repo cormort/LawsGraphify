@@ -190,6 +190,12 @@ def test_fund_rule_lists_its_amendment_history(page):
     items = history.locator(".history-list li")
     assert items.count() == len(law["history"])
     assert items.first.inner_text() == law["history"][0]["text"]
+    # an amendment the gazette explains carries its 修正總說明, verbatim, and the gazette link
+    n, entry = next((n, h) for n, h in enumerate(law["history"]) if h.get("summary"))
+    item = items.nth(n)
+    item.locator("details.history-summary > summary").click()
+    assert item.locator("details.history-summary p").first.inner_text() == entry["summary"].split("\n")[0]
+    assert item.locator(f'a[href="{entry["gazette"]}"]').count() == 1
     go(page, "預算法")
     assert page.locator("details.history").count() == 0
 

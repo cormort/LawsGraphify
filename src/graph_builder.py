@@ -177,6 +177,32 @@ def original_offsets(text):
     return starts + [len(text)]
 
 
+def fund_gazette():
+    """Law name -> the 行政院公報 items fetch_gazette.py found for it, or {} if not fetched."""
+    path = os.path.join(BASE_DIR, "data", "fund_gazette.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def with_gazette(history, items):
+    """Each 沿革 entry gets its gazette 令 (matched by 文號, else by date): the
+    link and, where the gazette carries one, the 修正總說明."""
+    entries = []
+    for entry in history:
+        flat = re.sub(r"\s", "", entry["text"]).upper()
+        item = (next((i for i in items if i["number"] and i["number"].upper() in flat), None)
+                or next((i for i in items if i["date"] == entry["date"]), None))
+        entry = dict(entry)
+        if item:
+            entry["gazette"] = item["url"]
+            if item["summary"]:
+                entry["summary"] = item["summary"]
+        entries.append(entry)
+    return entries
+
+
 def build_graph():
     # 1. Load aliases and map law names to codes
     name_to_code = load_aliases()
@@ -202,6 +228,7 @@ def build_graph():
     edges = []
     laws = []
     dgbas = dgbas_index()
+    gazette = fund_gazette()
 
     print("Building Knowledge Graph from extracted laws...")
 
@@ -236,6 +263,8 @@ def build_graph():
             for key in ("published", "amended", "abolished", "history"):
                 if law_data.get(key):
                     law[key] = law_data[key]
+            if law.get("history") and law_name in gazette:
+                law["history"] = with_gazette(law["history"], gazette[law_name])
             # The original page, where the attachments an article names can be downloaded
             if law_data.get("source") == "dgbas" and normalize_text(law_name) in dgbas:
                 law["url"] = DGBAS_PAGE + dgbas[normalize_text(law_name)]

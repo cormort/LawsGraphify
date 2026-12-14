@@ -1251,6 +1251,9 @@ details.card[open] > summary { margin-bottom: 8px; }
 }
 
 .history-list li { padding: 4px 0; border-top: 1px solid var(--border); }
+.history-summary { margin: 4px 0 2px; }
+.history-summary > summary { cursor: pointer; color: var(--accent); font-size: 0.95em; }
+.history-summary p { margin: 6px 0; }
 
 /* Outgoing Citations & Incoming Filters */
 .outgoing-box {
