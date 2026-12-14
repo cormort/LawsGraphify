@@ -111,7 +111,8 @@ function parseQuery(raw) {
     if (!text) return null;
     const compact = text.replace(/\s+/g, "");
     if (text === "其他") return { type: "tab", tab: "其他" };
-    const sec = text.match(/^(基金|廢止專區)(?:專區)?(?:\s+(.*))?$/);
+    const sec = text.match(/^(基金|廢止專區|修正案例)(?:專區)?(?:\s+(.*))?$/);
+    if (sec?.[1] === "修正案例") return { type: "section", section: "修正案例", filter: sec[2] || "" };
     if (sec && sec[2]) {
         const pick = k => sec[2].match(new RegExp(`(?:^|\\s)${k}:(\\S+)`))?.[1] || "";
         const rest = sec[2].replace(/(?:^|\s)(?:類別|主管):\S+/g, " ").trim();
@@ -178,6 +179,7 @@ function lawHistory(code) {
     if (!history?.length) return "";
     return `<details class="toc history"><summary>修正沿革（${history.length} 筆）</summary>
         <ol class="history-list">${history.map(h => `<li>${escapeHtml(h.text).replace(/\n/g, "<br>")}${historyGazette(h)}</li>`).join("")}</ol>
+        <p class="muted"><a href="#${encodeURIComponent("修正案例")}">看其他基金的修正案例 →</a></p>
         <p class="muted">資料來源：法務部全國法規資料庫；修正總說明取自行政院公報</p></details>`;
 }
 
@@ -188,6 +190,51 @@ function historyGazette(h) {
     if (!h.summary) return ` <span class="muted">（${link("公報原文")}）</span>`;
     return `<details class="history-summary"><summary>修正總說明</summary>
         ${h.summary.split("\n").map(p => `<p>${escapeHtml(p)}</p>`).join("")}<p class="muted">${link("公報原文與條文對照表")}</p></details>`;
+}
+
+// Highlight the words in el's text (links and all), clearing the last highlight first
+function markWords(el, words) {
+    el.querySelectorAll("mark").forEach(m => m.replaceWith(m.textContent));
+    el.normalize();
+    if (!words.length) return;
+    const pat = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) if (walker.currentNode.data.search(pat) >= 0) nodes.push(walker.currentNode);
+    for (const node of nodes) {
+        const span = document.createElement("span");
+        span.innerHTML = escapeHtml(node.data).replace(pat, m => `<mark>${m}</mark>`);
+        node.replaceWith(...span.childNodes);
+    }
+}
+
+// Every fund rule's 沿革 entries, newest first: the 修正案例 section
+function historyEntries() {
+    return laws.filter(l => l.history && (l.kind === FUND_KIND || l.kind === ABOLISHED_KIND))
+        .flatMap(l => l.history.map(h => ({ law: l, h })))
+        .sort((a, b) => b.h.date.localeCompare(a.h.date));
+}
+
+function renderCases() {
+    const rows = historyEntries();
+    const withSummary = rows.filter(r => r.h.summary).length;
+    return `<div class="title-row"><div><h2>修正案例</h2><p class="muted">${rows.length} 筆：各基金收支保管及運用辦法歷次訂定、修正、廢止，${withSummary} 筆附行政院公報的修正總說明。輸入關鍵字（如「賸餘」「管理會」「整併」）找其他基金修正同一件事的前例與理由。</p></div>
+        <a class="tool subtle-link" href="#${encodeURIComponent("基金")}">← 返回收支辦法</a></div>
+        <form class="section-search" data-section="修正案例">
+            <select name="t" aria-label="基金類別"><option value="">全部基金類別</option>${FUND_TYPES.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join("")}</select>
+            <label class="check-pill"><input type="checkbox" name="s"> 只看有修正總說明的</label>
+            <button type="button" class="tool" id="section-reset" hidden>重設</button>
+        </form>
+        <h3 id="section-heading">修正案例（<span id="section-count">${rows.length}</span>）</h3>
+        <div class="card list cases" id="section-list">${rows.map(({ law, h }) => {
+            const meta = FUND_META[law.code];
+            const name = law.name.replace(/收支保管及運用辦法.*$/, "");
+            const searchKey = `${law.name} ${h.text} ${h.summary || ""} ${meta ? meta.join(" ") : ""}`.normalize("NFKC").replace(/台/g, "臺");
+            return `<div class="case" data-t="${escapeHtml(meta?.[0] || "")}" data-s="${h.summary ? 1 : ""}" data-search="${escapeHtml(searchKey)}">
+                <div class="row-main"><a class="row-title" href="#${encodeURIComponent(law.code)}">${escapeHtml(name)}</a>${law.kind === ABOLISHED_KIND ? `<span class="meta-pill">已廢止</span>` : ""}<span class="count">${escapeHtml(h.date)}</span></div>
+                <div class="muted case-text">${escapeHtml(h.text).replace(/\n/g, "<br>")}${historyGazette(h)}</div></div>`;
+        }).join("")}</div>
+        <div class="card empty-inline" id="section-empty" hidden>沒有符合篩選條件的修正案例。<button type="button" class="tool" id="section-empty-reset">重設篩選</button></div>`;
 }
 
 function terms(text) {
@@ -833,7 +880,7 @@ function renderSection(key) {
                 <span class="count">${escapeHtml(l.amended || l.published || "")} · ${l.count} ${unit(l.code)}</span></a>`;
         }).join("")}</div>
         <div class="card empty-inline" id="section-empty" hidden>沒有符合篩選條件的${escapeHtml(sec.where)}。<button type="button" class="tool" id="section-empty-reset">重設篩選</button></div>
-        ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
+        ${key === "基金" ? `<div class="card list"><a href="#${encodeURIComponent("修正案例")}"><span class="row-main"><span class="row-title">修正案例：各基金歷次修正與修正總說明 →</span></span><span class="count">${historyEntries().length} 筆</span></a><a href="#${encodeURIComponent("廢止專區")}"><span class="row-main"><span class="row-title">${escapeHtml(SECTIONS["廢止專區"].title)} →</span></span><span class="count">${abolishedCount} 部</span></a></div>` : ""}`;
 }
 
 function rebuildOwnerOptions(f) {
@@ -854,18 +901,22 @@ function applySectionFilters(f = document.querySelector(".section-search"), chan
         location.hash = encodeURIComponent(key + filterTokens(f) + " " + topic);
         return 0;
     }
-    const t = f.t?.value || "", o = f.o?.value || "", rawN = document.getElementById("q")?.value || "";
+    const t = f.t?.value || "", o = f.o?.value || "", s = !!f.s?.checked, rawN = document.getElementById("q")?.value || "";
     const saved = sessionStore.get("sectionFilters", {});
-    saved[key] = { t, o, n: rawN };
+    saved[key] = { t, o, s, n: rawN };
     sessionStore.set("sectionFilters", saved);
 
     const words = rawN.normalize("NFKC").replace(/台/g, "臺").split(/\s+/).filter(Boolean);
-    const items = [...document.querySelectorAll("#section-list a")];
+    const items = [...document.querySelectorAll("#section-list > [data-search]")];
     let shown = 0;
     items.forEach(a => {
         const hay = a.dataset.search || a.querySelector(".row-title")?.textContent || a.textContent;
-        const hide = !words.every(w => hay.includes(w)) || (!!t && a.dataset.t !== t) || (!!o && a.dataset.o !== o);
+        const hide = !words.every(w => hay.includes(w)) || (!!t && a.dataset.t !== t) || (!!o && a.dataset.o !== o) || (s && !a.dataset.s);
         a.hidden = hide;
+        // a 修正案例 matched inside its 總說明: open it so the reader sees why
+        const why = a.querySelector("details.history-summary");
+        if (why) why.open = !hide && words.length > 0 && words.every(w => why.textContent.includes(w));
+        if (a.classList.contains("case")) markWords(a, hide ? [] : words);
         if (!hide) shown++;
     });
 
@@ -876,7 +927,7 @@ function applySectionFilters(f = document.querySelector(".section-search"), chan
     if (listCard) listCard.hidden = shown === 0;
     if (emptyCard) emptyCard.hidden = shown > 0;
     const resetBtn = document.getElementById("section-reset");
-    if (resetBtn) resetBtn.hidden = !t && !o && !rawN.trim();
+    if (resetBtn) resetBtn.hidden = !t && !o && !s && !rawN.trim();
 
     if (currentScope && currentScope.type === "section" && currentScope.section === key) {
         currentScope.prefix = key + filterTokens(f);
@@ -894,6 +945,7 @@ function restoreSectionFilters() {
         rebuildOwnerOptions(f);
     }
     if (f.o && saved.o) f.o.value = saved.o;
+    if (f.s && saved.s) f.s.checked = true;
     if (saved.n) {
         const input = document.getElementById("q");
         const clearBtn = document.getElementById("q-clear");
@@ -1207,7 +1259,7 @@ function renderFullText(code) {
     exportable = { name: lawName(code), ids: () => scrubList().map(el => el.id.slice(2)) };
 
     let html = renderBreadcrumb(code);
-    html += `<div class="split"><div class="card side"><div class="title-row"><h2>${escapeHtml(lawName(code))}</h2><span class="meta-pill">${escapeHtml(kindBadgeLabel(law?.kind))}</span></div>${abolishedNote(code)}${lawDates(code)}
+    html += `<div class="split"><div class="card side"><div class="title-row"><h2>${escapeHtml(lawName(code))}</h2><span class="meta-pill">${escapeHtml(kindBadgeLabel(law?.kind))}</span></div>${abolishedNote(code)}${lawDates(code)}${lawHistory(code)}
         <p class="muted">共 ${ids.length} ${unit(code)}，${cited} ${unit(code)}被其他條文引用</p>
         <div class="action-bar">${starButton(code)}${speech ? `<button class="tool" type="button" data-speak-all>朗讀全文</button>` : ""}${EXPORT_BUTTON}${PRINT_BUTTON}<a class="tool" href="graph.html#${encodeURIComponent(code)}">關聯圖 ↗</a></div>
         <div class="controls">
@@ -1223,7 +1275,7 @@ function renderFullText(code) {
                 <span class="muted" id="pp-count"></span>
             </div>
             <div id="law-filter-status" class="muted" hidden></div>
-        </div>${fund ? fund.html : ""}${lawHistory(code)}`;
+        </div>${fund ? fund.html : ""}`;
     if (chapters.length) {
         html += `<details class="toc"${matchMedia("(min-width: 1100px)").matches ? " open" : ""}><summary>目錄（${chapters.length} 章）</summary>
             ${chapters.map(id => `<button type="button" data-scroll="ch-${escapeHtml(id)}">${escapeHtml(nodes.get(id).chapter)}</button>`).join("")}</details>`;
@@ -1394,7 +1446,10 @@ function render(raw, marks) {
     const q = parseQuery(raw);
     if (!q) result.innerHTML = renderHome();
     else if (q.type === "article") result.innerHTML = renderArticle(q, marks);
-    else if (q.type === "section") result.innerHTML = renderSection(q.section);
+    else if (q.type === "section") {
+        if (q.filter) sessionStore.set("sectionFilters", { ...sessionStore.get("sectionFilters", {}), [q.section]: { n: q.filter } });
+        result.innerHTML = q.section === "修正案例" ? renderCases() : renderSection(q.section);
+    }
     else if (q.type === "tab") result.innerHTML = `<p class="muted intro-line">主計業務常會查到的其他法規。標「原文 ↗」的沒有收錄條文，連到主管機關原文。</p>` + renderGroups(q.tab);
     else if (q.type === "law") result.innerHTML = lawOrder.has(q.code) ? renderFullText(q.code) : renderCitedList(q.code);
     else result.innerHTML = renderSearch(q);
@@ -1413,7 +1468,7 @@ function syncSearchBar(q, raw) {
         const extra = q.type === "search"
             ? (q.fundType ? ` 類別:${q.fundType}` : "") + (q.owner ? ` 主管:${q.owner}` : "")
             : "";
-        currentScope = { type: "section", section: sec, prefix: sec + extra, label: sec === "基金" ? "收支辦法" : "廢止專區" };
+        currentScope = { type: "section", section: sec, prefix: sec + extra, label: sec === "基金" ? "收支辦法" : sec };
     } else {
         currentScope = null;
     }
@@ -2053,6 +2108,7 @@ document.addEventListener("click", e => {
             if (f.t) f.t.value = "";
             applySectionFilters(f, f.t);
             if (f.o) f.o.value = "";
+            if (f.s) f.s.checked = false;
             applySectionFilters(f);
         }
         return;

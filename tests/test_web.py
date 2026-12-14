@@ -200,6 +200,26 @@ def test_fund_rule_lists_its_amendment_history(page):
     assert page.locator("details.history").count() == 0
 
 
+def test_amendment_cases_across_funds(page):
+    index = json.load(open(os.path.join(WEB, "laws", "index.json"), encoding="utf-8"))
+    rows = [h for law in index["laws"] if law.get("history") for h in law["history"]]
+    go(page, "基金")
+    page.get_by_text("修正案例：").click()
+    page.wait_for_selector(".cases")
+    assert page.locator("#section-count").inner_text() == str(len(rows))
+    # a keyword finds the funds whose 修正總說明 mention it, opened to show why
+    page.fill("#q", "賸餘")
+    page.locator("#q").dispatch_event("input")
+    page.check('input[name="s"]')
+    expected = sum(1 for h in rows if h.get("summary") and "賸餘" in h["summary"] + h["text"])
+    assert page.locator(".case:not([hidden])").count() == expected > 0
+    assert page.locator(".case:not([hidden]) details.history-summary[open]").count() == expected
+    assert page.locator(".case:not([hidden]) mark").first.inner_text() == "賸餘"
+    page.click("#section-reset")
+    assert page.locator(".case:not([hidden])").count() == len(rows)
+    assert page.locator(".cases mark").count() == 0
+
+
 def test_print_shows_the_filtered_text_without_controls(page):
     go(page, "預算法")
     page.evaluate("window.print = () => { window.printed = true; }")
