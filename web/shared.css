@@ -5,30 +5,30 @@
 :root {
     color-scheme: light;
     --fs: 17px;
-    --bg: #f6f4ee;
-    --surface: #fcfbf8;
-    --surface-2: #eeebe2;
-    --surface-3: #e4e0d4;
-    --border: #ddd8cb;
-    --border-strong: #bfb8a6;
-    --ink-rule: #2a2d34;
-    --text: #1b1d21;
-    --muted: #5a5d64;
-    --faint: #76787e;
-    --accent: #1b3b6f;
-    --accent-hover: #12294f;
-    --accent-soft: #e8eef6;
-    --seal: #9a2f2f;
-    --warn: #8a4b08;
-    --warn-soft: #f8eed8;
-    --warn-border: #d9be82;
-    --mark: #f6e2a1;
-    --star: #b8860b;
-    --dr: #8f2d24;
-    --cr: #1b3b6f;
+    --bg: #edeae0;
+    --surface: #f4f1e8;
+    --surface-2: #e5e1d5;
+    --surface-3: #dad5c7;
+    --border: #d5cfc0;
+    --border-strong: #b6ae9c;
+    --ink-rule: #353840;
+    --text: #24262b;
+    --muted: #5b5d63;
+    --faint: #73757a;
+    --accent: #234678;
+    --accent-hover: #19355d;
+    --accent-soft: #dfe6ee;
+    --seal: #963333;
+    --warn: #84480a;
+    --warn-soft: #f0e4c8;
+    --warn-border: #cfb47a;
+    --mark: #edd792;
+    --star: #b3800a;
+    --dr: #8a2f26;
+    --cr: #234678;
     --shadow-sm: none;
-    --shadow-md: 0 4px 16px rgb(27 29 33 / 0.10);
-    --shadow-lg: 0 12px 32px rgb(27 29 33 / 0.16);
+    --shadow-md: 0 4px 16px rgb(36 38 43 / 0.10);
+    --shadow-lg: 0 12px 32px rgb(36 38 43 / 0.16);
     --radius-sm: 3px;
     --radius-md: 4px;
     --radius-lg: 6px;
@@ -322,6 +322,42 @@ button { cursor: pointer; }
 
 /* Preferences Popover */
 .prefs-anchor { position: relative; }
+
+@media (hover: hover) and (pointer: fine) {
+    .tool[data-tooltip] {
+        position: relative;
+    }
+    .tool[data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        right: 0;
+        top: calc(100% + 7px);
+        padding: 5px 9px;
+        background: var(--ink-rule);
+        color: var(--bg);
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+        border-radius: var(--radius-sm);
+        box-shadow: var(--shadow-md);
+        pointer-events: none;
+        opacity: 0;
+        transform: translateY(-2px);
+        transition: opacity 0.14s ease 0.12s, transform 0.14s ease 0.12s;
+        z-index: 50;
+    }
+    .tool[data-tooltip]:hover::after,
+    .tool[data-tooltip]:focus-visible::after {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    .tool[data-tooltip][aria-expanded="true"]::after {
+        opacity: 0;
+        pointer-events: none;
+        transition: none;
+    }
+}
 
 .popover {
     position: absolute;

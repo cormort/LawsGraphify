@@ -20,14 +20,14 @@
     --warning-soft: var(--warn-soft);
     --warning-glow: rgba(138, 75, 8, 0.2);
 
-    --edge-external: rgba(27, 59, 111, 0.58);
-    --edge-internal: rgba(27, 29, 33, 0.30);
-    --arrow-external: #1b3b6f;
-    --arrow-internal: rgba(27, 29, 33, 0.52);
+    --edge-external: rgba(35, 70, 120, 0.58);
+    --edge-internal: rgba(36, 38, 43, 0.28);
+    --arrow-external: #234678;
+    --arrow-internal: rgba(36, 38, 43, 0.50);
     --label-fill: #34373e;
-    --label-hover-fill: #1b3b6f;
-    --label-shadow: 0 1px 3px rgba(246, 244, 238, 0.95);
-    --node-highlight-stroke: #1b1d21;
+    --label-hover-fill: #234678;
+    --label-shadow: 0 1px 3px rgba(237, 234, 224, 0.95);
+    --node-highlight-stroke: #24262b;
 }
 
 @media (prefers-color-scheme: dark) {
