@@ -1,4 +1,4 @@
-const CACHE = "laws-v18";
+const CACHE = "laws-v19";
 const DATA = "laws-data";
 const SHELL = ["./", "index.html", "shared.css", "shared.js", "codex.css", "codex.js",
                "entries.html", "entries.css", "entries.js", "manifest.webmanifest",
@@ -10,7 +10,8 @@ self.addEventListener("install", event => {
 
 self.addEventListener("activate", event => {
     event.waitUntil(caches.keys().then(async keys => {
-        const old = keys.filter(k => k !== CACHE && k !== DATA);
+        // 只刪自己的舊版：cormort.github.io 上的其他專案共用同一網域的快取空間
+        const old = keys.filter(k => k.startsWith("laws-") && k !== CACHE && k !== DATA);
         await Promise.all(old.map(k => caches.delete(k)));
         await self.clients.claim();
         if (old.length) await tellUpdated();
