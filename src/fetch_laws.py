@@ -18,12 +18,15 @@ its previous file is kept and the run carries on, so a flaky site never wipes da
 import argparse
 import hashlib
 import html
+import http.client
 import io
 import json
 import os
 import re
 import ssl
+import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -61,10 +64,35 @@ class Blocked(RuntimeError):
     """The site answered with a bot check instead of content."""
 
 
+RETRY_STATUS = {429, 500, 502, 503, 504}  # transient; law.moj.gov.tw answers 500 now and then
+FETCH_ATTEMPTS = 4
+FETCH_BACKOFF = 3  # seconds, doubles each attempt (3 → 6 → 12)
+
+
 def fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, context=SSL_CTX, timeout=180) as resp:
-        body = resp.read()
+    """GET with retries. law.moj.gov.tw's open-data zip answers HTTP 500
+    intermittently (seen 2026-12: one weekly run died on it, the same URL
+    worked seconds later), so back off and try again instead of failing the run.
+    A 4xx other than 429 and a bot check are not retried."""
+    last: Exception | None = None
+    for attempt in range(1, FETCH_ATTEMPTS + 1):
+        req = urllib.request.Request(url, headers=HEADERS)
+        try:
+            with urllib.request.urlopen(req, context=SSL_CTX, timeout=180) as resp:
+                body = resp.read()
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in RETRY_STATUS:
+                raise
+            last = e
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as e:
+            last = e
+        if attempt == FETCH_ATTEMPTS:
+            raise last
+        wait = FETCH_BACKOFF * 2 ** (attempt - 1)
+        print(f"  ! {url} → {last}；{wait}s 後重試（{attempt}/{FETCH_ATTEMPTS - 1}）",
+              file=sys.stderr, flush=True)
+        time.sleep(wait)
     # Stop rather than work around a Cloudflare bot check
     if b"challenge-platform" in body or b"Just a moment" in body:
         raise Blocked(f"bot check at {url}")
