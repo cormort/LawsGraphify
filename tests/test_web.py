@@ -333,7 +333,6 @@ def test_back_button_returns_to_where_a_link_was_followed(page):
 
 
 def test_no_back_button_on_the_home_page(page):
-    go(page, "")
     go(page, "預算法")
     page.click("#back")  # back to the entry the visit started on
     page.wait_for_function("!location.hash.slice(1) && document.getElementById('back').hidden")
