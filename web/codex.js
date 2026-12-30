@@ -1481,8 +1481,17 @@ function renderSearch(q) {
     const scopeBtn = (q.code || q.section)
         ? `<button type="button" class="scope-chip" id="search-broaden" title="改搜全部法規" data-terms="${escapeHtml(q.termsRaw)}"><span class="scope-label">${escapeHtml(where)}</span><span class="scope-x" aria-hidden="true">×</span></button>`
         : `<span class="badge muted-pill">全部法規</span>`;
+    // Each keyword links to the same search without it; with none left to look for,
+    // to the law or section searched in (or the home page)
+    const words = [...q.include, ...q.exclude.map(w => "-" + w)];
+    const place = q.code ? lawName(q.code) : q.section || "";
+    const filters = [q.fundType && `類別:${q.fundType}`, q.owner && `主管:${q.owner}`];
+    const without = i => {
+        const rest = words.filter((_, j) => j !== i);
+        return rest.some(w => !w.startsWith("-")) ? [place, ...filters, ...rest].filter(Boolean).join(" ") : place;
+    };
     const summaryHtml = `<div class="card search-summary">
-        <div class="search-terms">${scopeBtn}${q.include.map(w => `<span class="badge">${escapeHtml(w)}</span>`).join("")}${q.exclude.map(w => `<span class="badge review">-${escapeHtml(w)}</span>`).join("")}</div>
+        <div class="search-terms">${scopeBtn}${words.map((w, i) => `<a class="badge term${w.startsWith("-") ? " review" : ""}" href="#${encodeURIComponent(without(i))}" title="取消關鍵字「${escapeHtml(w)}」"><span class="scope-label">${escapeHtml(w)}</span><span class="scope-x" aria-hidden="true">×</span></a>`).join("")}</div>
         ${hits.length ? `<div class="tools">${PRINT_BUTTON}${EXPORT_BUTTON}</div>` : ""}
     </div>`;
 

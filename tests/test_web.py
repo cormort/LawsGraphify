@@ -563,6 +563,23 @@ def test_clean_search_bar_and_scoped_search(page):
     assert page.locator("#search-scope").is_hidden()
 
 
+def test_each_keyword_can_be_removed(page):
+    go(page, "預算法 預算 流用 -執行")
+    remove = lambda word: page.click(f'.search-terms a.term:has-text("{word}") .scope-x')
+    at = lambda query: page.wait_for_function(f"location.hash === '#' + encodeURIComponent({json.dumps(query)})")
+    assert page.locator(".search-terms a.term").count() == 3
+    remove("-執行")
+    at("預算法 預算 流用")
+    remove("流用")
+    at("預算法 預算")
+    page.click(".search-terms a.term .scope-x")  # the last one: the law itself
+    at("預算法")
+    page.wait_for_selector("#full-text")
+    go(page, "流用")
+    page.click(".search-terms a.term .scope-x")
+    page.wait_for_function("!location.hash.slice(1) && !document.getElementById('q').value")
+
+
 def test_section_filters_counter_and_reset(page):
     go(page, "基金")
     total = int(page.locator("#section-count").inner_text())

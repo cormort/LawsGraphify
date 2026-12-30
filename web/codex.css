@@ -303,6 +303,8 @@ a.badge:hover { border-color: var(--accent); text-decoration: none; }
 .badge.review { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
 .badge.amended { background: var(--warn-soft); border-color: var(--seal); color: var(--seal); font-weight: 600; }
 .badge.own { background: transparent; border-color: var(--seal); color: var(--seal); }
+.badge.term { gap: 4px; max-width: 100%; min-height: 28px; padding: 2px 7px; font-size: 13px; }
+.badge.term:hover { background: var(--accent); color: var(--surface); }
 .badge.muted-pill { background: transparent; border-color: var(--border); color: var(--muted); }
 
 a.cite {
@@ -1104,6 +1106,7 @@ dialog#fav-modal textarea {
     .search-terms { font-size: 11pt; font-weight: 700; }
     .search-terms .badge { border: 1px solid #888; font-size: 10pt; padding: 1px 6px; background: #eee; }
     .search-terms .badge.review { background: #ddd; }
+    .search-terms .scope-x { display: none; }
 
     .breadcrumb { font-size: 9pt; color: #444; margin-bottom: 6pt; padding-bottom: 4pt; border-bottom: 0.5pt solid #bbb; }
     .card { border: 0; border-radius: 0; padding: 0; margin-bottom: 0.8em; }
