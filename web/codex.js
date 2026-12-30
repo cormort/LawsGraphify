@@ -1479,7 +1479,7 @@ function renderSearch(q) {
     const names = renderNameMatches(q);
 
     const scopeBtn = (q.code || q.section)
-        ? `<button type="button" class="scope-chip" id="search-broaden" data-terms="${escapeHtml(q.termsRaw)}">${escapeHtml(where)} ×</button>`
+        ? `<button type="button" class="scope-chip" id="search-broaden" title="改搜全部法規" data-terms="${escapeHtml(q.termsRaw)}"><span class="scope-label">${escapeHtml(where)}</span><span class="scope-x" aria-hidden="true">×</span></button>`
         : `<span class="badge muted-pill">全部法規</span>`;
     const summaryHtml = `<div class="card search-summary">
         <div class="search-terms">${scopeBtn}${q.include.map(w => `<span class="badge">${escapeHtml(w)}</span>`).join("")}${q.exclude.map(w => `<span class="badge review">-${escapeHtml(w)}</span>`).join("")}</div>
@@ -1557,7 +1557,9 @@ function syncSearchBar(q, raw) {
     }
 
     if (currentScope) {
-        scopeBtn.textContent = currentScope.label + " ×";
+        // The × is its own element, so a long name is cut short instead of it
+        scopeBtn.innerHTML = `<span class="scope-label">${escapeHtml(currentScope.label)}</span><span class="scope-x" aria-hidden="true">×</span>`;
+        scopeBtn.setAttribute("aria-label", `取消搜尋範圍（${currentScope.label}）`);
         scopeBtn.hidden = false;
         if (currentScope.type === "law" && document.getElementById("full-text")) {
             input.placeholder = `輸入條號（如 62）跳至該條，或輸入關鍵字即時篩選《${lawName(currentScope.code)}》…`;
@@ -2251,8 +2253,8 @@ document.addEventListener("click", e => {
         return;
     }
 
-    if (e.target.id === "search-broaden") {
-        location.hash = encodeURIComponent(e.target.dataset.terms || "");
+    if (e.target.closest("#search-broaden")) {
+        location.hash = encodeURIComponent(e.target.closest("#search-broaden").dataset.terms || "");
         return;
     }
 

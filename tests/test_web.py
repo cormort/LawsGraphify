@@ -550,6 +550,18 @@ def test_clean_search_bar_and_scoped_search(page):
     page.wait_for_selector(".search-summary")
     assert "在《預算法》中找到" in page.locator("h3").first.inner_text()
 
+    assert page.locator("#q-clear").is_visible()
+    page.click("#search-broaden .scope-x")
+    page.wait_for_function("location.hash === '#' + encodeURIComponent('流用')")
+
+    go(page, "附屬單位預算執行要點")  # a long name is cut short, the × beside it is not
+    assert page.evaluate("""() => {
+        const x = document.querySelector("#search-scope .scope-x").getBoundingClientRect();
+        return x.width > 0 && x.right <= document.getElementById("search-scope").getBoundingClientRect().right;
+    }""")
+    page.click("#search-scope")
+    assert page.locator("#search-scope").is_hidden()
+
 
 def test_section_filters_counter_and_reset(page):
     go(page, "基金")
