@@ -227,6 +227,7 @@
   "LPT": "LPT",
   "行政院及所屬各機關行動電話通信費處理原則": "MCP",
   "MCP": "MCP",
+  "行政院及所屬各機關行動電話通訊費處理原則": "MCP",
   "中央政府各機關學校購置及租賃公務車輛作業要點": "CSVPP",
   "CSVPP": "CSVPP",
   "中央對各級地方政府重大天然災害救災經費處理辦法": "CNDR",
@@ -456,6 +457,10 @@
   "FB1F205": "FB1F205",
   "中小企業發展基金收支保管及運用辦法": "FC07CDC",
   "FC07CDC": "FC07CDC",
+  "中華民國一百十五年度總決算編製要點": "FY2025SET",
+  "FY2025SET": "FY2025SET",
+  "中華民國一百十五年度總決算附屬單位決算編製要點": "FY2025SUBSET",
+  "FY2025SUBSET": "FY2025SUBSET",
   "中華民國一百十五年度總預算半年結算報告編製要點": "FY2026GHYR",
   "FY2026GHYR": "FY2026GHYR",
   "中華民國一百十五年度總預算附屬單位預算半年結算報告編製要點": "FY2026GSUBHYR",
@@ -467,10 +472,6 @@
   "FY2027LCGBPP": "FY2027LCGBPP",
   "中華民國一百十六年度直轄市及縣(市)總預算附屬單位預算編製要點": "FY2027LCGSUBPP",
   "FY2027LCGSUBPP": "FY2027LCGSUBPP",
-  "中華民國一百十四年度總決算編製要點": "FY2025SET",
-  "FY2025SET": "FY2025SET",
-  "中華民國一百十四年度總決算附屬單位決算編製要點": "FY2025SUBSET",
-  "FY2025SUBSET": "FY2025SUBSET",
   "中華發展基金收支保管及運用辦法": "FC2CD3F",
   "FC2CD3F": "FC2CD3F",
   "九二一震災社區重建更新基金收支保管及運用辦法": "FD7803B",
@@ -4169,15 +4170,6 @@
    "hash": "7a44b7d8a96c"
   },
   {
-   "code": "CAGPSP",
-   "name": "中央對直轄市及縣(市)政府申請計畫型補助款補助之處理原則",
-   "kind": "行政規則",
-   "count": 11,
-   "published": "2003-08-01",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL025755",
-   "hash": "e46aa0e2909c"
-  },
-  {
    "code": "CACGP",
    "name": "中央對直轄市與縣(市)政府計畫及預算考核要點",
    "kind": "行政規則",
@@ -4196,24 +4188,6 @@
    "amended": "2026-10-20",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL032660",
    "hash": "7678b774217a"
-  },
-  {
-   "code": "UBFRP",
-   "name": "中央政府各機關單位預算財務收支處理注意事項",
-   "kind": "行政規則",
-   "count": 20,
-   "published": "2003-12-15",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL032661",
-   "hash": "2343219e691b"
-  },
-  {
-   "code": "LYRES",
-   "name": "中央政府各機關執行立法院審查中華民國一百十三年度中央政府總預算案所作與預算執行有關決議之應行配合注意事項",
-   "kind": "行政規則",
-   "count": 7,
-   "published": "2024-02-21",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001065",
-   "hash": "07c590283c03"
   },
   {
    "code": "CSFPP",
@@ -4305,15 +4279,6 @@
    "hash": "48bf1018595b"
   },
   {
-   "code": "NSFEP",
-   "name": "中央政府非營業特種基金設立及存續原則",
-   "kind": "行政規則",
-   "count": 7,
-   "published": "2002-12-31",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL038770",
-   "hash": "243fad7e5ada"
-  },
-  {
    "code": "CNSRP",
    "name": "中央政府非營業特種基金賸餘解庫及短絀填補注意事項",
    "kind": "行政規則",
@@ -4322,6 +4287,24 @@
    "amended": "2018-06-15",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL033121",
    "hash": "18904bc41c8b"
+  },
+  {
+   "code": "FY2025SET",
+   "name": "中華民國一百十五年度總決算編製要點",
+   "kind": "行政規則",
+   "count": 46,
+   "published": "2026-12-09",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001119",
+   "hash": "227c5145f497"
+  },
+  {
+   "code": "FY2025SUBSET",
+   "name": "中華民國一百十五年度總決算附屬單位決算編製要點",
+   "kind": "行政規則",
+   "count": 27,
+   "published": "2026-12-15",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001120",
+   "hash": "7de5ff653b04"
   },
   {
    "code": "FY2026GHYR",
@@ -4360,24 +4343,6 @@
    "hash": "8453cea21377"
   },
   {
-   "code": "FY2025SET",
-   "name": "中華民國一百十四年度總決算編製要點",
-   "kind": "行政規則",
-   "count": 46,
-   "published": "2025-11-07",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001100",
-   "hash": "5ea2c2ab17d9"
-  },
-  {
-   "code": "FY2025SUBSET",
-   "name": "中華民國一百十四年度總決算附屬單位決算編製要點",
-   "kind": "行政規則",
-   "count": 27,
-   "published": "2025-11-05",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001099",
-   "hash": "f811da5753c1"
-  },
-  {
    "code": "BAIRP",
    "name": "主計業務創新變革精進評審及獎勵要點",
    "kind": "行政規則",
@@ -4406,33 +4371,6 @@
    "amended": "2021-04-15",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000202",
    "hash": "9e70f8c57dca"
-  },
-  {
-   "code": "SFICP",
-   "name": "健全財務秩序與強化內部控制實施方案",
-   "kind": "行政規則",
-   "count": 6,
-   "published": "2000-02-09",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL051362",
-   "hash": "3d9959e7d368"
-  },
-  {
-   "code": "ICCEP",
-   "name": "內部控制制度共通性作業範例製作原則",
-   "kind": "行政規則",
-   "count": 8,
-   "published": "2011-04-19",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000645",
-   "hash": "9389b6cfb6d7"
-  },
-  {
-   "code": "PPTP",
-   "name": "公款支付時限及處理應行注意事項",
-   "kind": "行政規則",
-   "count": 12,
-   "published": "2001-02-23",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017696",
-   "hash": "68f1a05257dd"
   },
   {
    "code": "UBPE",
@@ -4482,24 +4420,6 @@
    "amended": "2022-04-14",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017586",
    "hash": "6165ad7f196c"
-  },
-  {
-   "code": "LFBP",
-   "name": "各級地方政府回饋金收支預算處理要點",
-   "kind": "行政規則",
-   "count": 6,
-   "published": "2002-08-13",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL037938",
-   "hash": "10788e6475bf"
-  },
-  {
-   "code": "LADVP",
-   "name": "各級地方政府墊付款處理要點",
-   "kind": "行政規則",
-   "count": 5,
-   "published": "2001-04-06",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL001133",
-   "hash": "93a7ee71be0d"
   },
   {
    "code": "LGER",
@@ -4560,42 +4480,6 @@
    "amended": "2011-05-19",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL041662",
    "hash": "70de392cbdfe"
-  },
-  {
-   "code": "SICP",
-   "name": "強化內部控制實施方案",
-   "kind": "行政規則",
-   "count": 8,
-   "published": "2011-02-01",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000616",
-   "hash": "b7b30916a396"
-  },
-  {
-   "code": "ICRP",
-   "name": "擇定主管機關提報內部控制作業落實執行情形原則",
-   "kind": "行政規則",
-   "count": 6,
-   "published": "2012-06-27",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000681",
-   "hash": "16fc5fe1973d"
-  },
-  {
-   "code": "GICCEP",
-   "name": "政府內部控制共通性作業(含跨職能整合)範例製作原則",
-   "kind": "行政規則",
-   "count": 6,
-   "published": "2016-12-30",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000853",
-   "hash": "080db4400f32"
-  },
-  {
-   "code": "GICDP",
-   "name": "政府內部控制制度設計原則",
-   "kind": "行政規則",
-   "count": 9,
-   "published": "2011-07-04",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000644",
-   "hash": "1a21ea2cab63"
   },
   {
    "code": "GICS",
@@ -4696,24 +4580,6 @@
    "hash": "e85d901e48aa"
   },
   {
-   "code": "LMOPE",
-   "name": "直轄市及縣(市)單位預算執行要點",
-   "kind": "行政規則",
-   "count": 45,
-   "published": "2001-12-24",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL028015",
-   "hash": "6d2e4e7bd536"
-  },
-  {
-   "code": "LSUPE",
-   "name": "直轄市及縣(市)附屬單位預算執行要點",
-   "kind": "行政規則",
-   "count": 45,
-   "published": "2001-12-24",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000743",
-   "hash": "b2671abe24a3"
-  },
-  {
    "code": "SPCP",
    "name": "自償性公共建設預算制度實施方案",
    "kind": "行政規則",
@@ -4745,13 +4611,13 @@
   },
   {
    "code": "MCP",
-   "name": "行政院及所屬各機關行動電話通信費處理原則",
+   "name": "行政院及所屬各機關行動電話通訊費處理原則",
    "kind": "行政規則",
    "count": 7,
    "published": "2006-07-31",
    "amended": "2026-11-27",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL040061",
-   "hash": "1cad5467e88c"
+   "hash": "c00b73ec8e1f"
   },
   {
    "code": "EYBRM",
@@ -4813,32 +4679,14 @@
    "hash": "a6406fa788bc"
   },
   {
-   "code": "ICTP",
-   "name": "辦理內部控制宣導及教育訓練應行注意事項",
-   "kind": "行政規則",
-   "count": 4,
-   "published": "2011-05-27",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000633",
-   "hash": "4e841a4146e0"
-  },
-  {
-   "code": "DSAP",
-   "name": "重大天然災害搶救復建經費簡化會計手續處理要點",
-   "kind": "行政規則",
-   "count": 5,
-   "published": "1996-08-05",
-   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017692",
-   "hash": "b1eaad419d3a"
-  },
-  {
    "code": "SUPE",
    "name": "附屬單位預算執行要點",
    "kind": "行政規則",
    "count": 49,
    "published": "1984-08-11",
-   "amended": "2025-12-19",
+   "amended": "2026-12-29",
    "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017582",
-   "hash": "5415e90797c7"
+   "hash": "515abea69695"
   },
   {
    "code": "FD2ABA2",
@@ -4875,6 +4723,46 @@
     }
    ],
    "hash": "9abde6c90b41"
+  },
+  {
+   "code": "CAGPSP",
+   "name": "中央對直轄市及縣(市)政府申請計畫型補助款補助之處理原則",
+   "kind": "廢止",
+   "count": 11,
+   "published": "2003-08-01",
+   "abolished": "2015-03-16",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL025755",
+   "hash": "e46aa0e2909c"
+  },
+  {
+   "code": "UBFRP",
+   "name": "中央政府各機關單位預算財務收支處理注意事項",
+   "kind": "廢止",
+   "count": 20,
+   "published": "2003-12-15",
+   "abolished": "2024-12-24",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL032661",
+   "hash": "2343219e691b"
+  },
+  {
+   "code": "LYRES",
+   "name": "中央政府各機關執行立法院審查中華民國一百十三年度中央政府總預算案所作與預算執行有關決議之應行配合注意事項",
+   "kind": "廢止",
+   "count": 7,
+   "published": "2024-02-21",
+   "abolished": "2025-07-03",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL001065",
+   "hash": "07c590283c03"
+  },
+  {
+   "code": "NSFEP",
+   "name": "中央政府非營業特種基金設立及存續原則",
+   "kind": "廢止",
+   "count": 7,
+   "published": "2002-12-31",
+   "abolished": "2019-11-20",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL038770",
+   "hash": "243fad7e5ada"
   },
   {
    "code": "F7430C7",
@@ -5004,6 +4892,16 @@
    "hash": "eff5706922e5"
   },
   {
+   "code": "SFICP",
+   "name": "健全財務秩序與強化內部控制實施方案",
+   "kind": "廢止",
+   "count": 6,
+   "published": "2000-02-09",
+   "abolished": "2014-04-14",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL051362",
+   "hash": "3d9959e7d368"
+  },
+  {
    "code": "F1F2AFA",
    "name": "健康照護基金收支保管及運用辦法",
    "kind": "廢止",
@@ -5081,6 +4979,16 @@
    "hash": "e27add79fab1"
   },
   {
+   "code": "ICCEP",
+   "name": "內部控制制度共通性作業範例製作原則",
+   "kind": "廢止",
+   "count": 8,
+   "published": "2011-04-19",
+   "abolished": "2016-12-30",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000645",
+   "hash": "9389b6cfb6d7"
+  },
+  {
    "code": "F447C65",
    "name": "全民健康保險紓困基金收支保管及運用辦法",
    "kind": "廢止",
@@ -5135,6 +5043,16 @@
    "hash": "f08cf7b37c14"
   },
   {
+   "code": "PPTP",
+   "name": "公款支付時限及處理應行注意事項",
+   "kind": "廢止",
+   "count": 12,
+   "published": "2001-02-23",
+   "abolished": "2016-01-06",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017696",
+   "hash": "68f1a05257dd"
+  },
+  {
    "code": "F121389",
    "name": "共同管道建設基金收支保管及運用辦法",
    "kind": "廢止",
@@ -5157,6 +5075,26 @@
     }
    ],
    "hash": "8f5fdc13067a"
+  },
+  {
+   "code": "LFBP",
+   "name": "各級地方政府回饋金收支預算處理要點",
+   "kind": "廢止",
+   "count": 6,
+   "published": "2002-08-13",
+   "abolished": "2013-04-18",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL037938",
+   "hash": "10788e6475bf"
+  },
+  {
+   "code": "LADVP",
+   "name": "各級地方政府墊付款處理要點",
+   "kind": "廢止",
+   "count": 5,
+   "published": "2001-04-06",
+   "abolished": "2015-12-29",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL001133",
+   "hash": "93a7ee71be0d"
   },
   {
    "code": "F7C2C46",
@@ -5689,6 +5627,46 @@
    "hash": "24bee5b9d0af"
   },
   {
+   "code": "SICP",
+   "name": "強化內部控制實施方案",
+   "kind": "廢止",
+   "count": 8,
+   "published": "2011-02-01",
+   "abolished": "2016-12-29",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000616",
+   "hash": "b7b30916a396"
+  },
+  {
+   "code": "ICRP",
+   "name": "擇定主管機關提報內部控制作業落實執行情形原則",
+   "kind": "廢止",
+   "count": 6,
+   "published": "2012-06-27",
+   "abolished": "2015-07-07",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000681",
+   "hash": "16fc5fe1973d"
+  },
+  {
+   "code": "GICCEP",
+   "name": "政府內部控制共通性作業(含跨職能整合)範例製作原則",
+   "kind": "廢止",
+   "count": 6,
+   "published": "2016-12-30",
+   "abolished": "2020-10-06",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000853",
+   "hash": "080db4400f32"
+  },
+  {
+   "code": "GICDP",
+   "name": "政府內部控制制度設計原則",
+   "kind": "廢止",
+   "count": 9,
+   "published": "2011-07-04",
+   "abolished": "2020-10-06",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000644",
+   "hash": "1a21ea2cab63"
+  },
+  {
    "code": "FB0A17D",
    "name": "文化建設基金收支保管及運用辦法",
    "kind": "廢止",
@@ -5862,6 +5840,26 @@
     }
    ],
    "hash": "2bd5cde92015"
+  },
+  {
+   "code": "LMOPE",
+   "name": "直轄市及縣(市)單位預算執行要點",
+   "kind": "廢止",
+   "count": 45,
+   "published": "2001-12-24",
+   "abolished": "2017-12-25",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL028015",
+   "hash": "6d2e4e7bd536"
+  },
+  {
+   "code": "LSUPE",
+   "name": "直轄市及縣(市)附屬單位預算執行要點",
+   "kind": "廢止",
+   "count": 45,
+   "published": "2001-12-24",
+   "abolished": "2017-12-26",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000743",
+   "hash": "b2671abe24a3"
   },
   {
    "code": "F2BD30A",
@@ -6176,6 +6174,16 @@
    "hash": "f91415842834"
   },
   {
+   "code": "ICTP",
+   "name": "辦理內部控制宣導及教育訓練應行注意事項",
+   "kind": "廢止",
+   "count": 4,
+   "published": "2011-05-27",
+   "abolished": "2015-07-07",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=GL000633",
+   "hash": "4e841a4146e0"
+  },
+  {
    "code": "F8D9B2E",
    "name": "農業平準基金收支保管及運用辦法",
    "kind": "廢止",
@@ -6252,6 +6260,16 @@
     }
    ],
    "hash": "c155c561f819"
+  },
+  {
+   "code": "DSAP",
+   "name": "重大天然災害搶救復建經費簡化會計手續處理要點",
+   "kind": "廢止",
+   "count": 5,
+   "published": "1996-08-05",
+   "abolished": "2016-06-01",
+   "url": "https://law.dgbas.gov.tw/LawContent.aspx?id=FL017692",
+   "hash": "b1eaad419d3a"
   },
   {
    "code": "F5C2B9E",
@@ -6566,14 +6584,11 @@
     "MOPE",
     "SUPE",
     "BDA",
-    "UBFRP",
     "MOGCIP",
     "TBSCR",
     "TBSUB54",
-    "LYRES",
     "B621P",
     "B63P",
-    "PPTP",
     "PCCP",
     "FPLR",
     "AORGP",
@@ -6601,15 +6616,10 @@
     "FY2027LCGBPP",
     "FY2027LCGSUBPP",
     "CACGSB",
-    "CAGPSP",
     "CAGDAP",
     "CNGSDAP",
     "CACGP",
     "LBDA",
-    "LMOPE",
-    "LSUPE",
-    "LFBP",
-    "LADVP",
     "CNDR",
     "FDRS",
     "LGER",
@@ -6628,7 +6638,6 @@
    "特種基金與國營事業": [
     "CSMF",
     "CNGSF",
-    "NSFEP",
     "FDASFP",
     "NSFCP",
     "SFBMP",
@@ -6657,19 +6666,11 @@
     "PSC",
     "PDAT",
     "VAMP",
-    "DSAP",
     "SFCAP"
    ],
    "內部控制": [
-    "GICDP",
-    "SICP",
-    "SFICP",
-    "ICCEP",
-    "GICCEP",
     "GICS",
-    "GICSD",
-    "ICTP",
-    "ICRP"
+    "GICSD"
    ],
    "主計組織人事與統計": [
     "DGBASORG",
@@ -6706,6 +6707,6 @@
    ]
   }
  },
- "built": "2026-12-14",
- "moj_updated": "2026/11/20"
+ "built": "2026-12-30",
+ "moj_updated": "2026/12/24"
 }

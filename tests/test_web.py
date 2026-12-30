@@ -313,11 +313,7 @@ def test_attachment_names_link_to_the_original(page):
 
 def test_back_button_returns_to_where_a_link_was_followed(page):
     go(page, "預算法")
-    assert page.locator("#back").is_hidden() or page.locator("#back").inner_text() == "← 首頁"
-    page.mouse.wheel(0, 600)  # reading down: the button steps aside, back up: it returns
-    page.wait_for_function("document.getElementById('back').classList.contains('away')")
-    page.mouse.wheel(0, -100)
-    page.wait_for_function("!document.getElementById('back').classList.contains('away')")
+    assert page.locator("#back").is_hidden() or page.locator("#back").text_content() == "← 首頁"
     page.evaluate("document.getElementById('a-BUDGET-0033').scrollIntoView()")
     y = page.evaluate("scrollY")
     page.locator("#a-BUDGET-0033 a.cite").first.click()
@@ -334,6 +330,16 @@ def test_back_button_returns_to_where_a_link_was_followed(page):
     page.wait_for_function("location.hash === '#' + encodeURIComponent('預算法')")
     page.wait_for_function(f"Math.abs(scrollY - {y}) < 2")
     assert page.locator("#full-text").count() == 1
+
+
+def test_no_back_button_on_the_home_page(page):
+    go(page, "")
+    go(page, "預算法")
+    page.click("#back")  # back to the entry the visit started on
+    page.wait_for_function("!location.hash.slice(1) && document.getElementById('back').hidden")
+    go(page, "預算法")
+    page.click('nav a[data-tab="law"]')  # forward to it through a link
+    page.wait_for_function("!location.hash.slice(1) && document.getElementById('back').hidden")
 
 
 def test_new_version_offers_a_reload(browser, tmp_path):

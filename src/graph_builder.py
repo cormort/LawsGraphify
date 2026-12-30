@@ -129,7 +129,8 @@ def categories(laws, links, cfg=None):
     """Tab -> group -> codes from law_aliases.yaml, for the home page tabs. A law
     the config leaves out (funds and abolished ones aside) goes to 其他／未分類."""
     raw_cats = (cfg if cfg is not None else load_alias_config()).get("categories") or {}
-    cats = {tab: {grp: list(codes) for grp, codes in groups.items()} for tab, groups in raw_cats.items()}
+    abolished = {law["code"] for law in laws if law["kind"] == "廢止"}
+    cats = {tab: {grp: [c for c in codes if c not in abolished] for grp, codes in groups.items()} for tab, groups in raw_cats.items()}
     listed = {code for groups in cats.values() for codes in groups.values() for code in codes}
     shown = [law["code"] for law in laws if law["kind"] not in ("特種基金", "廢止")] + [l["code"] for l in links]
     unlisted = [code for code in shown if code not in listed]

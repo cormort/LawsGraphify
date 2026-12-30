@@ -283,9 +283,11 @@ def moj_history(law: dict) -> list[dict]:
 
 
 def dgbas_dates(page: str) -> dict:
-    """"公發布日： 民國 100 年 03 月 29 日 修正日期： 民國 110 年 05 月 07 日" on LawContent.aspx."""
+    """"公發布日： 民國 100 年 03 月 29 日 修正日期： 民國 110 年 05 月 07 日" on LawContent.aspx;
+    a 廢/停 rule has 廢止/停止適用日期 in place of 修正日期."""
     text, dates = re.sub(r"<[^>]+>", " ", page), {}
-    for key, label in (("published", "公發布日"), ("amended", "修正日期")):
+    for key, label in (("published", "公發布日"), ("amended", "修正日期"),
+                       ("abolished", "廢止/停止適用日期")):
         if m := re.search(label + r"\s*[:：]\s*民國\s*(\d+)\s*年\s*(\d+)\s*月\s*(\d+)\s*日", text):
             dates[key] = roc_iso(*map(int, m.groups()))
     if dates.get("amended") == dates.get("published"):

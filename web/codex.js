@@ -1876,20 +1876,22 @@ document.addEventListener("keydown", e => {
 // --- Back Button ---
 
 const back = document.getElementById("back");
-let lastY = 0;
 function queryLabel(q, raw) {
     return !q ? "" : q.type === "article" ? label(nodeId(q.code, q.main, q.sub)) : q.type === "law" ? lawName(q.code) : raw;
 }
 function updateBack() {
-    lastY = scrollY;
-    back.classList.remove("away");
     const from = history.state?.from;
-    back.hidden = from === undefined;
+    back.hidden = from === undefined || !location.hash.slice(1);  // the home page is where back leads
     if (back.hidden) return;
     const raw = safeDecode(from.slice(1).split("?mark=")[0]);
-    back.textContent = "← " + (queryLabel(parseQuery(raw), raw) || "首頁");
+    const to = queryLabel(parseQuery(raw), raw) || "首頁";
+    back.lastElementChild.textContent = to;  // hidden on phones, where only the arrow fits
+    back.title = `回到 ${to}`;
+    back.setAttribute("aria-label", back.title);
 }
 back.addEventListener("click", () => history.back());
+// Mark the entry the visit starts on, or going back to it looks like following a new link
+if (!history.state) history.replaceState({}, "");
 
 // --- Data & Offline Cache ---
 
@@ -2450,8 +2452,6 @@ window.addEventListener("scroll", () => {
     scrollTicking = true;
     requestAnimationFrame(() => {
         scrollTicking = false;
-        back.classList.toggle("away", scrollY > lastY && scrollY > 200);
-        lastY = scrollY;
         toTop.style.display = window.scrollY > 600 ? "inline-flex" : "none";
         if (!scrubber.hidden) {
             updateScrubber();

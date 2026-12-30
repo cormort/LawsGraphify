@@ -49,7 +49,7 @@ def test_configured_templates_against_dgbas_index():
     targets = target_names()
     assert resolve_years(targets, list(index)) == []
     by_code = {code: name for name, code in targets.items()}
-    assert by_code["FY2025SET"] == "中華民國一百十四年度總決算編製要點"
+    assert by_code["FY2025SET"] == "中華民國一百十五年度總決算編製要點"
     assert by_code["FY2027LCGBPP"] == "中華民國一百十六年度直轄市及縣(市)總預算編製要點"
     assert by_code["CMBE"] == "中央各主管機關一百十六年度概算編製應行注意辦理事項"
     assert by_code["UBPE"] == "各機關一百十六年度單位預算案編製應行注意辦理事項"
@@ -74,6 +74,8 @@ def test_dates():
     assert moj_dates({**law, "LawAbandonNote": "廢"}) == {"published": "1932-09-24"}
     page = "<td>公發布日：</td><td> 民國 100 年 03 月 29 日</td> 修正日期： 民國 110 年 05 月 07 日 系統更新日期： 114.12.30"
     assert dgbas_dates(page) == {"published": "2011-03-29", "amended": "2021-05-07"}
+    page = "公發布日： 民國 90 年 12 月 24 日 廢止/停止適用日期： 民國 106 年 12 月 26 日"
+    assert dgbas_dates(page) == {"published": "2001-12-24", "abolished": "2017-12-26"}
 
 
 def test_history_entries_rejoin_wrapped_lines():
