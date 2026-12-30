@@ -287,7 +287,14 @@ def test_update_marks_amended_articles(page):
     page.wait_for_selector("details")
     stored = page.evaluate("JSON.parse(localStorage.getItem('amended'))")
     assert sorted(a["id"] for a in stored) == ["BUDGET-0003", "BUDGET-0062"]
-    assert "預算法 第 62 條" in page.locator("h3:has-text('最近修正') + .card").inner_text()
+    assert "2 條" in page.locator(".amended-law summary", has_text="預算法").inner_text()  # one row per law
+    page.click(".amended-law summary")
+    assert "第 62 條" in page.locator(".amended-law").inner_text()
+    page.click("#amended-close")
+    assert page.locator("#amended-list").count() == 0
+    page.reload()  # stays closed, while the article keeps its mark
+    page.wait_for_selector("#groups details")
+    assert page.locator("#amended-list").count() == 0
     go(page, "預算法第62條")
     assert page.locator(".badge.amended").inner_text().startswith("新修正")
 

@@ -1098,14 +1098,21 @@ function applyGroupFilter(raw = document.getElementById("q")?.value || "") {
 function renderHome() {
     const favs = store.get("favs", []).filter(known);
     const recents = store.get("recents", []).filter(known);
-    const changes = amended();
+    const changes = new Map();  // code -> its amended articles, until the list is closed
+    for (const a of amended().filter(a => !a.hidden)) {
+        const code = codeOf(a.id);
+        changes.set(code, [...changes.get(code) || [], a]);
+    }
     let html = `<div class="home-welcome">
         <p class="intro-line">點選法規閱讀全文，條文中的引用可直接點擊預覽或跳轉；支援條號（<code>預算法第62條</code>）與關鍵字（<code>預算法 流用</code>）。</p>
         ${!favs.length ? `<div class="home-welcome-actions"><span class="home-welcome-hint">點 ☆ 可加入本機收藏</span><button class="tool" type="button" data-fav-io="import">匯入收藏</button></div>` : ""}
     </div>`;
-    if (changes.length) {
-        html += `<h3>最近修正（下載更新時比對）</h3><div class="card list">${changes.map(a =>
-            `<a href="#${encodeURIComponent(a.id)}"><span class="row-main"><span class="row-title">${escapeHtml(label(a.id))}</span></span><span class="count">${escapeHtml(a.date)}</span></a>`).join("")}</div>`;
+    if (changes.size) {
+        html += `<section id="amended-list"><div class="section-head"><h3>最近修正（${changes.size} 部）</h3><div class="tools">
+            <button class="tool" type="button" id="amended-close" title="下次下載更新有新修正時會再出現">關閉 <span aria-hidden="true">×</span></button></div></div>
+            <div class="card">${[...changes].map(([code, list]) => `<details class="amended-law"><summary>${escapeHtml(lawName(code))}
+                <span class="count">${list.length} ${unit(code)} · ${escapeHtml(list[0].date)}</span></summary><div class="recent-chips">${list.map(a =>
+                `<a class="chip-link" href="#${encodeURIComponent(a.id)}">${escapeHtml(articleLabel(a.id))}</a>`).join("")}</div></details>`).join("")}</div></section>`;
     }
     if (favs.length || recents.length) {
         html += `<div class="quick-bento${favs.length && recents.length ? " has-both" : ""}">`;
@@ -2259,6 +2266,13 @@ document.addEventListener("click", e => {
         const ft = document.getElementById("full-text");
         ft?.classList.remove("only-cited", "only-own");
         applyInLawFilter("");
+        return;
+    }
+
+    if (e.target.closest("#amended-close")) {
+        // Only off the home page: the 新修正 marks on the articles stay
+        store.set("amended", store.get("amended", []).map(a => ({ ...a, hidden: true })));
+        document.getElementById("amended-list").remove();
         return;
     }
 

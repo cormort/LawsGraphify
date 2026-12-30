@@ -303,6 +303,10 @@ a.badge:hover { border-color: var(--accent); text-decoration: none; }
 .badge.review { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
 .badge.amended { background: var(--warn-soft); border-color: var(--seal); color: var(--seal); font-weight: 600; }
 .badge.own { background: transparent; border-color: var(--seal); color: var(--seal); }
+.amended-law + .amended-law { border-top: 1px solid var(--border); }
+.amended-law summary { padding: 8px 0; cursor: pointer; font-size: 15px; }
+.amended-law summary .count { margin-left: 4px; font-size: 12.5px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+.amended-law .recent-chips { padding: 2px 0 10px; }
 .badge.term { gap: 4px; max-width: 100%; min-height: 28px; padding: 2px 7px; font-size: 13px; }
 .badge.term:hover { background: var(--accent); color: var(--surface); }
 .badge.muted-pill { background: transparent; border-color: var(--border); color: var(--muted); }
